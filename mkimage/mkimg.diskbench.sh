@@ -44,4 +44,12 @@ profile_diskbench() {
 
 	apkovl="genapkovl-diskbench.sh"
 	hostname="diskbench"
+
+	# With SOURCE_DATE_EPOCH, xorrisofs fixes the dates of the volume, but
+	# records the modification time of each file, and mkimage.sh creates
+	# the kernel, the initramfs, and the modloop during the build. The
+	# time of the commit replaces all of them, so every build of a commit
+	# writes the same image. mkimage.sh always sets SOURCE_DATE_EPOCH, and
+	# scripts/lock.sh reads the profile without it.
+	iso_opts="--set_all_file_dates =${SOURCE_DATE_EPOCH:-}"
 }

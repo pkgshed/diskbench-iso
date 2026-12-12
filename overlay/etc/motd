@@ -1,0 +1,15 @@
+
+Welcome to the diskbench live system.
+
+Find the disk under test with lsblk, then preview a run and start it:
+
+  diskbench plan --target TARGET --profile quick
+  diskbench run --target TARGET --profile quick --name NAME
+
+TARGET is an empty directory on the filesystem under test, or a raw block
+device that you repeat with --destroy-data. Run long benchmarks inside
+tmux, so that they survive a lost SSH connection.
+
+This system runs from RAM: copy the run archives in ./results off before
+you shut down. live-info shows the SSH login again.
+

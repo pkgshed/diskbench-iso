@@ -1,0 +1,28 @@
+# Maintainer: Arthur Skowronek (0x5a17ed) <0x5a17ed@mailbox.org>
+
+# The live-password service of the live system draws the words of the
+# root password from this list. The version is the date in the URL of the
+# list, which the EFF has not changed since.
+pkgname=eff-wordlist
+pkgver=2016.07.18
+pkgrel=0
+pkgdesc="The large wordlist of the EFF for diceware passphrases"
+url="https://www.eff.org/dice"
+arch="noarch"
+license="CC-BY-3.0-US"
+options="!check"
+source="
+	eff_large_wordlist.txt::https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt
+	NOTICE
+	"
+
+package() {
+	install -Dm644 "$srcdir"/eff_large_wordlist.txt \
+		"$pkgdir"/usr/share/eff-wordlist/eff_large_wordlist.txt
+	install -Dm644 "$srcdir"/NOTICE "$pkgdir"/usr/share/licenses/$pkgname/NOTICE
+}
+
+sha512sums="
+cb718552fb4a38299ba705a13452eaa2afb203ce890be01706807164a1f26783441c388c6cc06e7bd747062cfff8c0598eb020c52e0f13002fd6526f3e03fe24  eff_large_wordlist.txt
+fb5d2e818703d5127505d2ff181f1978ec66c984670d2373aa08d7d8041befe46817bb40e8b00a1802bec691bbf583f29d47d13eac9b316b324988531dd0be19  NOTICE
+"

@@ -1,0 +1,100 @@
+#!/bin/sh
+# Prints how to reach the diskbench live system over SSH: its network
+# addresses, the root password of this boot, and the fingerprint of its
+# host key, which an SSH client shows on its first connection. Root sees
+# it after logging in on the screen or on the serial console, and can run
+# it again at any time.
+
+password_file=/run/live-password
+host_key=/etc/ssh/ssh_host_ed25519_key.pub
+address_timeout_seconds=20
+
+# Prints the global IPv4 addresses, then the global IPv6 addresses of the
+# network interfaces, without their prefix length.
+global_addresses() {
+	{
+		ip -o -4 addr show scope global
+		ip -o -6 addr show scope global
+	} | awk '{ sub(/\/.*/, "", $4); print $4 }'
+}
+
+# Succeeds when a network interface other than the loopback has a link.
+has_link() {
+	for carrier in /sys/class/net/*/carrier; do
+		[ "$carrier" = /sys/class/net/lo/carrier ] && continue
+		[ "$(cat "$carrier" 2>/dev/null)" = 1 ] && return 0
+	done
+	return 1
+}
+
+# Right after boot, DHCP may still be under way. When a link is up but no
+# address has arrived yet, wait a little while for one. The notice goes
+# to standard error, so it stays out of /etc/issue.
+wait_for_address() {
+	waited=0
+	while [ "$waited" -lt "$address_timeout_seconds" ] &&
+		[ -z "$(global_addresses)" ] && has_link; do
+		[ "$waited" -eq 0 ] && echo "Waiting for a network address..." >&2
+		sleep 1
+		waited=$((waited + 1))
+	done
+}
+
+password() {
+	if [ -r "$password_file" ]; then
+		cat "$password_file"
+	else
+		echo "none: the live-password service has not run"
+	fi
+}
+
+host_key_fingerprint() {
+	if [ -r "$host_key" ]; then
+		ssh-keygen -lf "$host_key" | awk '{ print $2, $NF }'
+	else
+		echo "none yet: sshd has not started"
+	fi
+}
+
+# scp needs brackets around an IPv6 address, to tell it from the path.
+scp_host() {
+	case "$1" in
+	*:*) echo "[$1]" ;;
+	*) echo "$1" ;;
+	esac
+}
+
+print_versions() {
+	echo
+	echo "diskbench live $(cat /etc/diskbench-live-release)," \
+		"Alpine Linux $(cat /etc/alpine-release), kernel $(uname -r)"
+	echo "  $(diskbench --version), $(fio --version)," \
+		"smartctl $(smartctl --version | awk 'NR == 1 { print $2 }')"
+}
+
+print_ssh_login() {
+	addresses=$(global_addresses)
+	first_address=$(echo "$addresses" | sed -n 1p)
+
+	echo
+	echo "SSH login"
+	if [ -n "$addresses" ]; then
+		echo "  address   $(echo "$addresses" | paste -s -d ' ')"
+	else
+		echo "  address   none yet: run live-info again once the network is up"
+	fi
+	echo "  user      root"
+	echo "  password  $(password)"
+	echo "  host key  $(host_key_fingerprint)"
+
+	if [ -n "$first_address" ]; then
+		echo
+		echo "  ssh root@$first_address"
+		echo "  scp 'root@$(scp_host "$first_address"):results/*.diskbench.zip' ."
+	fi
+	echo
+}
+
+wait_for_address
+print_versions
+print_ssh_login

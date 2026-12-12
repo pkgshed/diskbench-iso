@@ -1,0 +1,27 @@
+[project]
+name = "diskbench-iso"
+version = "0.1.0"
+description = "The tests of the diskbench live ISO"
+requires-python = ">=3.14"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers"]
+markers = [
+    "boot: boots the ISO in QEMU, needs --iso",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "PT"]

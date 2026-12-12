@@ -1,0 +1,14 @@
+#!/bin/sh
+# Puts the SSH login of this boot into /etc/issue, which every getty
+# prints before its login prompt: on the other virtual consoles, and on
+# the serial console that the initramfs sets up for console=ttyS0 when
+# the port exists. The local service runs this script after every other
+# service, so the password and the host key exist already.
+#
+# The file holds the root password, so only root may read it. getty runs
+# as root, the daemons of the live system do not. /etc/issue exists, and
+# writing to it would keep its mode, so a new file replaces it.
+set -e
+umask 077
+live-info >/etc/issue.new
+mv /etc/issue.new /etc/issue

@@ -1,0 +1,55 @@
+# The packages that the live system installs at boot. The build puts them
+# and their dependencies on the boot medium, and writes their names into
+# /etc/apk/world of the live system. diskbench and eff-wordlist come from
+# the packages directory, every other package comes from Alpine. Run
+# "just lock" after a change.
+
+# The base system and its services. The -openrc packages hold the service
+# scripts, and are listed because the boot medium holds only what the
+# world needs.
+alpine-base
+agetty
+chrony
+chrony-openrc
+dhcpcd
+dhcpcd-openrc
+openssh
+openssh-server-common-openrc
+
+# diskbench and the tools that it runs
+diskbench
+fio
+smartmontools
+
+# The wordlist of the random root password
+eff-wordlist
+
+# Disks, partitions, volumes, and filesystems
+blkid
+btrfs-progs
+cryptsetup
+dosfstools
+e2fsprogs
+exfatprogs
+findmnt
+hdparm
+lsblk
+lvm2
+mdadm
+mount
+nvme-cli
+parted
+sfdisk
+sg3_utils
+umount
+util-linux-misc
+wipefs
+xfsprogs
+
+# The hardware of the computer
+dmidecode
+pciutils
+
+# Long sessions over SSH, and copying run archives
+rsync
+tmux

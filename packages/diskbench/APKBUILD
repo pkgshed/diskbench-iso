@@ -1,0 +1,39 @@
+# Maintainer: Arthur Skowronek (0x5a17ed) <0x5a17ed@mailbox.org>
+
+# diskbench is not in the Alpine repositories. This package installs the
+# binary of a diskbench release, which upstream builds, strips, and signs.
+# The checksums pin the release archives. Before you pin a new release,
+# verify its archives with cosign, as docs/verify.md of diskbench shows.
+pkgname=diskbench
+pkgver=0.2.0
+pkgrel=0
+pkgdesc="Automated fio benchmarks with predefined profiles and interactive storage performance reports"
+url="https://github.com/pkgshed/diskbench"
+arch="x86_64 aarch64"
+license="MIT-0"
+depends="fio"
+# The binary is static and stripped, and upstream tested it.
+options="!check !strip"
+_release="https://github.com/pkgshed/diskbench/releases/download/v$pkgver"
+source="
+	diskbench-$pkgver-x86_64.tar.gz::$_release/diskbench_${pkgver}_linux_amd64.tar.gz
+	diskbench-$pkgver-aarch64.tar.gz::$_release/diskbench_${pkgver}_linux_arm64.tar.gz
+	"
+builddir="$srcdir/diskbench-$pkgver"
+
+# The archives of both architectures hold the same file names, so only
+# the archive of the target architecture is unpacked.
+unpack() {
+	mkdir -p "$builddir"
+	tar -xzf "$srcdir/diskbench-$pkgver-$CARCH.tar.gz" -C "$builddir"
+}
+
+package() {
+	install -Dm755 "$builddir"/diskbench "$pkgdir"/usr/bin/diskbench
+	install -Dm644 "$builddir"/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+}
+
+sha512sums="
+8c1b2b4ca3db7ab084d0a9b0725893e5f04794b7433b47e5123fb7c913b0652c11e6d5e145066825210d5bc6c06c5707c3bd56618144bd849716d51773a01689  diskbench-0.2.0-x86_64.tar.gz
+677dce5b8ae6f11834e677a49fe1fa01f090623d1af99fd3a5cd6d4217340f262df8bc9989322a8eeffe68530cfd8853cbe5c7fe2de6f2e4360b2a212c18063f  diskbench-0.2.0-aarch64.tar.gz
+"

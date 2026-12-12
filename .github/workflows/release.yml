@@ -1,0 +1,88 @@
+# Publishes a release when a version tag such as v1.2.0 is pushed. It
+# builds and tests the ISO with the CI workflow first, signs it with
+# cosign, and attaches it to the GitHub release.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*"
+
+permissions: {}
+
+env:
+  COSIGN_VERSION: v3.1.6
+
+jobs:
+  # A release must be reproducible, so it needs the signing key of the
+  # repository. A new key would make an ISO that nobody can build again.
+  signing-key:
+    name: Require the signing key
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Require the signing key
+        env:
+          APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+        run: |
+          if [ -z "$APK_SIGNING_KEY" ]; then
+            echo "::error::Set the APK_SIGNING_KEY secret of the repository to the signing key, see README.md."
+            exit 1
+          fi
+
+  check:
+    name: Check
+    needs: signing-key
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+    secrets:
+      APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+
+  release:
+    name: Release
+    needs: check
+    runs-on: ubuntu-26.04
+    # Creating the release and uploading its files needs write access to
+    # the contents. cosign signs with the identity token of the workflow.
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Download the ISO
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iso
+          path: dist
+
+      - name: Set up cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # cosign signs without a key: the workflow proves its GitHub identity
+      # to Sigstore, and the signature goes into its public transparency
+      # log. Each file gets its signature next to it.
+      - name: Sign the ISO and its checksum
+        working-directory: dist
+        run: |
+          for file in *.iso *.iso.sha256; do
+            cosign sign-blob --yes --bundle "$file.sigstore.json" "$file"
+          done
+
+      # A tag such as v1.2.0-rc.1 makes a pre-release.
+      - name: Publish the release
+        working-directory: dist
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          if [[ $GITHUB_REF_NAME == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            "${prerelease[@]}" \
+            ./*

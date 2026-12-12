@@ -1,0 +1,150 @@
+# Builds the ISO from the pinned inputs, and boots it in QEMU with each
+# firmware from each medium. The release workflow calls it too, so a
+# release ships the ISO that these tests booted.
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_call:
+    secrets:
+      APK_SIGNING_KEY:
+        description: The key that signs the packages, the boot repository, and the modloop of the ISO.
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  JUST_VERSION: 1.59.0
+  UV_VERSION: 0.12.22
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-26.04
+    steps:
+      # git describe names the ISO after the newest version tag, so the
+      # checkout needs every tag.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: ${{ env.JUST_VERSION }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      # The fast checks find a stale lock before the build downloads
+      # anything.
+      - name: Run the checks that need no ISO
+        run: just check
+
+      # The fetch checks every file of the cache against its checksum, so
+      # an older or foreign cache can only save downloads.
+      - name: Restore the download cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/cache
+          key: download-cache-${{ hashFiles('alpine.lock', 'packages/*/APKBUILD') }}
+          restore-keys: download-cache-
+
+      # The same key gives the same ISO. Without the secret, as in pull
+      # requests from forks, the build signs with a new key, and nobody can
+      # build the same ISO again.
+      - name: Provide the signing key
+        env:
+          APK_SIGNING_KEY: ${{ secrets.APK_SIGNING_KEY }}
+        run: |
+          . ./build.conf
+          if [ -n "$APK_SIGNING_KEY" ]; then
+            mkdir -p keys
+            (umask 077 && printf '%s\n' "$APK_SIGNING_KEY" >"keys/$SIGNING_KEY_NAME")
+          else
+            echo "::notice::APK_SIGNING_KEY is not set, so a new key signs this ISO, and nobody can build it again byte for byte."
+            just keygen
+          fi
+
+      - name: Build the ISO
+        run: just build
+
+      - name: Upload the ISO
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iso
+          path: |
+            build/out/*.iso
+            build/out/*.iso.sha256
+          if-no-files-found: error
+          # The ISO holds compressed files already.
+          compression-level: 0
+
+  boot-test:
+    name: Boot test
+    needs: build
+    runs-on: ubuntu-26.04
+    steps:
+      # The tests find the ISO by the version that git describe gives.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download the ISO
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iso
+          path: build/out
+
+      - name: Check the ISO against its checksum
+        working-directory: build/out
+        run: sha256sum --check *.iso.sha256
+
+      # QEMU and the UEFI firmware come from Ubuntu. They run the tests and
+      # do not go into the ISO.
+      - name: Install QEMU and OVMF
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf
+
+      # The runner has KVM, but its user may not open the device. Without
+      # KVM, QEMU emulates the CPU, which takes many times as long.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: ${{ env.JUST_VERSION }}
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+
+      - name: Boot the ISO with each firmware from each medium
+        run: just test
+
+      # The serial console of each test machine holds the messages of its
+      # boot.
+      - name: Upload the serial consoles
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: serial-consoles
+          path: build/pytest/**/serial.log
+          if-no-files-found: ignore

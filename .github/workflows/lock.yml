@@ -1,0 +1,35 @@
+# Alpine replaces packages of a release branch with fixed versions, and
+# removes the old versions from its mirrors. Then the build fails until
+# "just lock" pins the new versions. This workflow compares the lock with
+# the branch every week, and fails with the changed packages, so the lock
+# can be renewed before a build needs it.
+name: Lock
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JUST_VERSION: 1.59.0
+
+jobs:
+  check-lock:
+    name: Compare the lock with the branch
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: ${{ env.JUST_VERSION }}
+
+      - name: Compare the lock with the newest packages of the branch
+        run: just check-lock

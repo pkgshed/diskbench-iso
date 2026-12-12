@@ -1,0 +1,135 @@
+# Use the live system
+
+This guide is for people who boot the diskbench live system to benchmark the disks of a computer. It shows how to boot the image, log in, prepare a target, run diskbench, and copy the run archives off before you shut down. For the profiles and options of diskbench, see the [diskbench documentation](https://github.com/pkgshed/diskbench#documentation).
+
+## Before you begin
+
+The live system needs the following:
+
+- A computer with an x86-64 CPU, BIOS or UEFI firmware, and Secure Boot turned off. The boot loader of the image isn't signed, so firmware with Secure Boot refuses to start it.
+- Enough RAM for the live system and the results of your runs. The boot tests give it 2 GiB.
+- A USB stick or a disc with the image; see [Get started](../README.md#get-started).
+- A network with DHCP, and a computer with an SSH client to log in from. Without a network, use the screen and keyboard of the computer.
+
+## Boot the live system
+
+To boot the live system, follow these steps:
+
+1. Plug in the USB stick or insert the disc.
+2. Start the computer, and choose the boot medium in the boot menu of its firmware. The boot loader starts the live system after one second.
+3. Wait for the SSH login on the screen. Root logs in on the screen without a prompt, and the system prints the following:
+
+   ```text
+   diskbench live 1.0.0, Alpine Linux 3.25.0, kernel 7.3.8-0-lts
+     diskbench v0.2.0, fio-3.43, smartctl 7.5
+
+   SSH login
+     address   192.168.1.23
+     user      root
+     password  karma-stew-mummify-oblivion-hurled
+     host key  SHA256:FQOb+M8ywmpvtedZI2vChCUrxP94FpoyPfrkH6yrLgQ (ED25519)
+
+     ssh root@192.168.1.23
+     scp 'root@192.168.1.23:results/*.diskbench.zip' .
+   ```
+
+   When a network link is up, the system waits up to 20 seconds for an address. To show the login again, for example after you plug in a network cable, run `live-info`.
+
+Leave the boot medium in the computer while the live system runs, because the kernel loads its modules from it. diskbench refuses to benchmark the boot medium, because it's mounted.
+
+## Log in
+
+Each boot sets a new root password, and SSH gets new host keys. To log in over SSH, follow these steps:
+
+1. On your own computer, run the `ssh` command that the screen shows:
+
+   ```sh
+   ssh root@ADDRESS
+   ```
+
+   Replace `ADDRESS` with the address on the screen.
+
+2. Compare the fingerprint that `ssh` shows on the first connection with the host key on the screen, and accept it only if they match.
+3. Enter the password from the screen.
+
+The other virtual consoles of the screen, and a serial console, show the same login before their login prompt. The serial console runs on the first serial port at 115200 baud, when the computer has one. Log in there as root with the password.
+
+## Prepare a target
+
+diskbench needs a target that it can overwrite: an empty directory on the filesystem under test, or an unused block device. A directory needs free space for the working set plus 1 GiB. For the details, see [Run benchmarks](https://github.com/pkgshed/diskbench/blob/main/docs/usage.md) in the diskbench documentation.
+
+> **Warning:** Creating a filesystem destroys the data on the device. Check the device name with `lsblk` before you run `mkfs`.
+
+To benchmark a disk through a new ext4 filesystem, follow these steps:
+
+1. Find the disk under test:
+
+   ```sh
+   lsblk -o NAME,SIZE,MODEL,MOUNTPOINTS
+   ```
+
+2. Create the filesystem and mount it:
+
+   ```sh
+   mkfs.ext4 /dev/DEVICE
+   mount /dev/DEVICE /mnt
+   mkdir /mnt/bench
+   ```
+
+   Replace `DEVICE` with the device or the partition, such as `nvme0n1`.
+
+The live system also holds `mkfs.xfs`, `mkfs.btrfs`, `parted`, `sfdisk`, `mdadm`, `lvm`, and `cryptsetup`, to measure other filesystems and setups.
+
+## Run a benchmark
+
+A long run must survive a lost SSH connection, so start it inside tmux. To run a benchmark, follow these steps:
+
+1. Start a tmux session:
+
+   ```sh
+   tmux new-session -s bench
+   ```
+
+2. Preview the run, and start it:
+
+   ```sh
+   diskbench plan --target /mnt/bench --profile quick
+   diskbench run --target /mnt/bench --profile quick --name "NAME"
+   ```
+
+   Replace `NAME` with a name for the run, such as `990 Pro 2TB, ext4`.
+
+3. Optional: To leave the run, press Ctrl+B, then D. To return to it, run `tmux attach -t bench`.
+
+When the run ends, diskbench prints the path of its run archive in the `results` directory of root, such as `/root/results/20261212T222504Z-990-pro-2tb-ext4.diskbench.zip`.
+
+## Copy the run archives off
+
+The live system runs from RAM, so the run archives are gone when it shuts down. To keep them, copy them to your own computer before you shut down:
+
+```sh
+scp 'root@ADDRESS:results/*.diskbench.zip' .
+```
+
+Replace `ADDRESS` with the address of the live system.
+
+Without a network, copy the archives to a second USB stick:
+
+```sh
+mkdir -p /media/stick
+mount /dev/PARTITION /media/stick
+cp /root/results/*.diskbench.zip /media/stick/
+umount /media/stick
+```
+
+Replace `PARTITION` with the partition of the USB stick, such as `sdc1`.
+
+To look at the runs, open the archives in the viewer of diskbench on your own computer; see [The report](https://github.com/pkgshed/diskbench/blob/main/docs/report.md).
+
+## Shut down
+
+To shut the live system down, run the following command:
+
+```sh
+poweroff
+```

@@ -165,6 +165,28 @@ write_readme() {
 		hold. The upstream links of PACKAGES.txt lead to them. The same holds
 		for libraries that programs compile in, such as the Rust crates of
 		cyme and dysk.
+
+		Source code
+
+		The licences of some programs on the ISO, such as the GNU GPL and the
+		GNU LGPL, require that their source code is available. Alpine Linux
+		built every package with an aports field in PACKAGES.txt from its
+		aports repository, and its mirror keeps the source archives of the
+		builds:
+
+		    https://gitlab.alpinelinux.org/alpine/aports
+		    https://distfiles.alpinelinux.org/distfiles/
+
+		The aports field names the commit that built the package. At that
+		commit, the folder main/ORIGIN or community/ORIGIN holds the build
+		script and the patches of the package, where ORIGIN is the origin
+		field. The build script names each source archive with its checksum.
+
+		The packages without an aports field come from the packages folder
+		of diskbench-iso, at the tag or the commit that the version of the
+		ISO names:
+
+		    https://github.com/pkgshed/diskbench-iso
 	EOF
 }
 

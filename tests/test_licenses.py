@@ -244,6 +244,16 @@ def test_folder_holds_the_used_texts_and_the_licence_of_diskbench_iso(
     assert files["sources/linux-firmware/WHENCE"] == b"File: x\nLicense: Redistributable.\n"
 
 
+def test_readme_says_where_the_source_code_lies(tmp_path: Path, inputs: Inputs) -> None:
+    write_licences(tmp_path / "out", inputs)
+
+    readme = (tmp_path / "out/README.txt").read_text()
+    source_code = readme.split("\nSource code\n", 1)[1]
+    assert "https://gitlab.alpinelinux.org/alpine/aports" in source_code
+    assert "https://distfiles.alpinelinux.org/distfiles/" in source_code
+    assert "https://github.com/pkgshed/diskbench-iso" in source_code
+
+
 def test_folder_does_not_depend_on_the_order_of_the_packages(
     tmp_path: Path, inputs: Inputs
 ) -> None:

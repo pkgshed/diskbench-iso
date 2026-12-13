@@ -18,7 +18,7 @@ The live system offers the following:
 - **SSH without a shared secret.** Each boot sets a new random root password, a diceware passphrase of five words, and creates new SSH host keys. The screen and the serial console show both, and nothing else does.
 - **A serial console.** The boot loaders and the kernel write to the first serial port too, for servers without a screen.
 - **Network storage.** NVMe over TCP and RDMA, iSCSI, and CephFS connect from the live system, which keeps the same NVMe host NQN and iSCSI initiator name across boots. iperf3 and ethtool measure the network first.
-- **Optional features.** Build the ISO yourself with features that the releases leave out, such as OpenZFS to benchmark ZFS pools.
+- **Optional features.** Build the ISO yourself with features that the releases leave out, such as OpenZFS to benchmark ZFS pools, or the Ceph commands to benchmark RBD images.
 
 The build offers the following:
 

@@ -1,0 +1,52 @@
+# The Alpine packages that the ceph feature adds to the base ISO,
+# pinned by SHA-256. "just lock" writes this file from the files of
+# the feature. Do not edit it by hand.
+#
+# alpine BRANCH
+# package ARCH REPOSITORY NAME VERSION SHA256
+alpine v3.25
+package x86_64 main boost1.84-iostreams 1.84.0-r6 cb10c2d1d2aac371015be5e8cb8b8acd0233e4dde9e27f911ed96be920cafa9d
+package x86_64 main boost1.84-locale 1.84.0-r6 c06d577f7b4e0b7d29915d931a160d320485b94bf68541eaa0a890f58a2a7e47
+package x86_64 main boost1.84-program_options 1.84.0-r6 0e464f8b03e5d40a861a600b50987c3ee22c2eb932ccf9b35df45fec72d8a8ad
+package x86_64 main boost1.84-thread 1.84.0-r6 e3312b04d53dfe32d49463519f1f12c25317a6c20398abbd4fbd6c036e714f88
+package x86_64 main brotli-libs 1.2.1-r0 c67ba30081a2718359e979d9985e5c2cc361eab02ec050d8a24e74ead74e44e4
+package x86_64 community ceph19-common 19.2.5-r2 103bd976bb5db430f160a7b1f5e8df89ceee1d29a63338b667da45aa51b3281b
+package x86_64 main gmp 6.3.0-r4 2f453d0d7f508170a311cd49bf23024eb36079c2626919fd0d251918d64cde98
+package x86_64 main gnutls 3.8.14-r0 ec16381af082be5338d4f7323dadfcc0e82d0031c30143d89c606867c6a4789e
+package x86_64 main icu-data-en 78.3-r0 db3cbff862a15f1d4c8f6beb63d59cded3fe2c3c17e8533caaff8a94dd6c9ca8
+package x86_64 main icu-libs 78.3-r0 dc44561d30ae4a3b67c4b474f41479917a635b065729efe519a3027fafdd4fb0
+package x86_64 community isa-l 2.31.0-r1 9ef7c61cf8f0fcd277e27429ed14a6c7ab4408eee09ad224b0f8bba511cc7ebd
+package x86_64 main libbz2 1.0.8-r6 054648db79954c365dd7013697e0c33b065dece1d1cf70119e58f8ec5a11d840
+package x86_64 community libcephfs19 19.2.5-r2 f4ab92c57b05551bdf6331283b955ba8cd514ee21d0ce8bdb837565a95499fd3
+package x86_64 main libexpat 2.11.0-r0 1d397c489b4790fd35ff5d697882d5dfb3b91dc8d28b214812db36f7505760f6
+package x86_64 main libffi 3.8.3-r0 85f6ea7727424c3f9102b5f5809c8b191e211471ff60c765877427c44f38ec36
+package x86_64 community libnbd 1.24.4-r0 a83b701ceae2d627645ffb020b68a12142cd78ee5760e51d459a7a187e4f9138
+package x86_64 main libpanelw 6.6_p20261114-r0 da2afccec5890bf43a38973209ce60bc029d9aabdf06c91b651e7eb87652c7b0
+package x86_64 community librados19 19.2.5-r2 c90310d0d5aa2766ab46b27f7e0656c548e7871320cf85bfb2170d5fadee3f49
+package x86_64 community libradosstriper19 19.2.5-r2 d6907a33ea5987cea80fa04dba41eef4adac6a393c228265939a3d44adcc8dfc
+package x86_64 community librbd19 19.2.5-r2 812114cd34ef12f50ff7b96d1a4d07a169966e527a6c9a4121c4173e2a72ba31
+package x86_64 main libtasn1 4.21.0-r0 91c8e08dc5deb7f8b5134d48be1d2d0c63d75e0e3986307013c3cad28f2eb725
+package x86_64 main libxml2 2.13.9-r5 2d12b169bf6ad8f21c3c380feaffd2e9fdec76dbe1bb4afb392e832e0342a25c
+package x86_64 main mpdecimal 4.0.1-r0 9e3153644bab4d6efff4fbe41ba872852034706bd0b14dca6b6936746af59d11
+package x86_64 main nettle 3.10.2-r0 93c350f70de46842e31c885547d795436f1a651005e5381593669a5fcfed6c3b
+package x86_64 main p11-kit 0.26.2-r1 186009965d1c2fa9bbc565652f8d12cddc952e06a5eb04dfc4a4e84ecf9826f0
+package x86_64 community py3-ceph19-common 19.2.5-r2 3f8cb5cdef30e7a6409a50028dd47522dc2191faa12b61095c45828721f67c3e
+package x86_64 community py3-cephfs19 19.2.5-r2 9f9fc01131017d91d527d0d7877ee698332fa70a4c402778f49d7052239447f4
+package x86_64 main py3-packaging 26.3-r0 4d3644eba842a0322844671ebb2b241052eb15b4c38346d5b4529c687b8347ad
+package x86_64 main py3-packaging-pyc 26.3-r0 774a8faeac3f1d2e1e2a1d3fdd983c526fe7947e1bd5313f82c386d73b5f2ab1
+package x86_64 main py3-parsing 3.3.3-r0 b05eea2ae1e7d13b432dee366a25eaaec53a5853ccdf2ae5fb4977c46aacda31
+package x86_64 main py3-parsing-pyc 3.3.3-r0 b48cc4ebadf026468a05544df0c908b9b1e3cc57e40d352847f46c4605ddc32d
+package x86_64 community py3-prettytable 0.7.2-r13 6010c8a0921d741c57382b5eafae9d9cc39530dc102efe8f0db18b2a36fb251b
+package x86_64 community py3-prettytable-pyc 0.7.2-r13 49078e514fe963aa27569642612e5d846dd4a7189e67111e152afe628df57a65
+package x86_64 community py3-rados19 19.2.5-r2 2e7ffb930461d37d2021d9418605f2907ef60117ccbc7bcfe41d5958be590e0c
+package x86_64 community py3-rbd19 19.2.5-r2 640a5a14da83f590022ee05282390086be438ad935be446fcedeb8fb52861614
+package x86_64 main py3-setuptools 84.0.0-r0 d137962437a07a1e0518fe17b9d3ca885cb03ebdd6423d9f711696e7e36fec4e
+package x86_64 main py3-setuptools-pyc 84.0.0-r0 505252362dafb3ea181c742ca526bbfd30c347156925721067933486f29c06cf
+package x86_64 main py3-yaml 6.0.4-r0 e81617e1e3e8a6c6290e80cfa022f509affe5272e52de20e4ae1a8f41d83b165
+package x86_64 main py3-yaml-pyc 6.0.4-r0 91207c28ddaca7a6ce00c7cda5a73d7df464274100f806f3193fe5070a499092
+package x86_64 main pyc 3.14.11-r0 fcc8438e77fbbb036dfc064906d7a9fd7a72a800caa927f327c19760e474bb2f
+package x86_64 main python3 3.14.11-r0 e7fe22b174ace85288bbd03a67a639f0bc3aab121950666f4afb8a2d13fbb6e2
+package x86_64 main python3-pyc 3.14.11-r0 cb066227f3ac6fe98031d23006df3772e2da8ce2c3244f17bc1e3a797ce382d2
+package x86_64 main python3-pycache-pyc0 3.14.11-r0 b2a50521a3e431f02d5af91126a7c1c7ece80366cb978a68e1e3c380eca6f28f
+package x86_64 main sqlite-libs 3.54.1-r0 5dfd76936e795efd988d6bad4949b8d20c410d6dc9dd256da884111f668f3915
+package x86_64 main yaml 0.2.7-r0 6c47fe30a491dcef0d174dd95d59ef33eaa2acba5184fdde4cdcd17194e6d6e4

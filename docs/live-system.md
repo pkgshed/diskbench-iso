@@ -167,7 +167,7 @@ To mount CephFS, pass the addresses of the monitors and the key of a client:
 mount -t ceph MONITOR:6789:/ /mnt -o name=CLIENT,secret=KEY
 ```
 
-Replace `MONITOR` with the address of a monitor, `CLIENT` with the name of the Ceph client, such as `admin`, and `KEY` with its key.
+Replace `MONITOR` with the address of a monitor, `CLIENT` with the name of the Ceph client, such as `admin`, and `KEY` with its key. To benchmark an RBD image as a block device, build the ISO with the `ceph` feature, which adds the `rbd` command; see [ceph](../features/ceph/README.md).
 
 ## Run a benchmark
 

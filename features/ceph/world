@@ -1,0 +1,3 @@
+# The commands of Ceph: rbd maps RBD images as block devices, and ceph and
+# rados query the cluster. They bring Python, about 88 MB in RAM.
+ceph19-common

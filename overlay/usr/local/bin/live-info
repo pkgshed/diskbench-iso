@@ -1,13 +1,16 @@
 #!/bin/sh
 # Prints how to reach the diskbench live system over SSH: its network
 # addresses, the root password of this boot, and the fingerprint of its
-# host key, which an SSH client shows on its first connection. It also
-# prints the names that storage targets see, to grant the live system
-# access. Root sees it after logging in on the screen or on the serial
-# console, and can run it again at any time.
+# host key, which an SSH client shows on its first connection. Over a
+# direct cable, without DHCP or a router, the IPv6 link-local address of
+# an interface reaches the live system. It also prints the names that
+# DHCP servers and storage targets see, to reserve an address for the live
+# system or grant it access. Root sees it after logging in on the screen
+# or on the serial console, and can run it again at any time.
 
 password_file=/run/live-password
 host_key=/etc/ssh/ssh_host_ed25519_key.pub
+duid_file=/var/lib/dhcpcd/duid
 hostnqn_file=/etc/nvme/hostnqn
 initiatorname_file=/etc/iscsi/initiatorname.iscsi
 address_timeout_seconds=20
@@ -19,6 +22,17 @@ global_addresses() {
 		ip -o -4 addr show scope global
 		ip -o -6 addr show scope global
 	} | awk '{ sub(/\/.*/, "", $4); print $4 }'
+}
+
+# Prints INTERFACE ADDRESS of each IPv6 link-local address of an
+# interface with a link.
+link_local_addresses() {
+	ip -o -6 addr show scope link | awk '{ sub(/\/.*/, "", $4); print $2, $4 }' |
+		while read -r interface address; do
+			if [ "$(cat "/sys/class/net/$interface/carrier" 2>/dev/null)" = 1 ]; then
+				echo "$interface $address"
+			fi
+		done
 }
 
 # Succeeds when a network interface other than the loopback has a link.
@@ -109,8 +123,22 @@ identity() {
 	fi
 }
 
-print_storage_names() {
-	echo "Storage targets see this computer as"
+# A computer on the other end of the cable reaches the live system
+# through its own interface, which the address needs as its zone.
+print_direct_cable_login() {
+	link_local=$(link_local_addresses)
+	[ -n "$link_local" ] || return 0
+	echo "Over a direct cable, without DHCP or a router"
+	echo "$link_local" | while read -r interface address; do
+		printf '  %-9s ssh root@%s%%INTERFACE\n' "$interface" "$address"
+	done
+	echo "  Replace INTERFACE with the network interface of your computer."
+	echo
+}
+
+print_server_names() {
+	echo "Servers see this computer as"
+	echo "  DHCP      $(identity "$duid_file" "")"
 	echo "  NVMe      $(identity "$hostnqn_file" "")"
 	echo "  iSCSI     $(identity "$initiatorname_file" "InitiatorName=")"
 	echo
@@ -119,4 +147,5 @@ print_storage_names() {
 wait_for_address
 print_versions
 print_ssh_login
-print_storage_names
+print_direct_cable_login
+print_server_names

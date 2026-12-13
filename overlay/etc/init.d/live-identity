@@ -1,21 +1,25 @@
 #!/sbin/openrc-run
-# Gives the live system the same names towards storage targets at each
-# boot: the host NQN and the host ID of NVMe over Fabrics, and the
-# initiator name of iSCSI. Targets often grant access by these names.
-# They derive from the system UUID in the firmware, so a computer keeps
-# its names across boots, and two computers get different ones. Without
-# a usable system UUID, the service picks a random one, and the names
-# last until the next boot. live-info shows the names.
+# Gives the live system the same names towards servers at each boot: the
+# DUID that DHCPv6 and DHCPv4 servers know it by, the host NQN and the
+# host ID of NVMe over Fabrics, and the initiator name of iSCSI. Servers
+# often reserve addresses or grant access by these names. They derive
+# from the system UUID in the firmware, so a computer keeps its names
+# across boots, and two computers get different ones. Without a usable
+# system UUID, the service picks a random one, and the names last until
+# the next boot. live-info shows the names.
 
 # shellcheck disable=SC2034 # openrc-run reads the description.
-description="Set the NVMe host NQN and the iSCSI initiator name"
+description="Set the names of the computer towards DHCP servers and storage targets"
 
 uuid_file=/sys/class/dmi/id/product_uuid
+duid_file=/var/lib/dhcpcd/duid
 nvme_dir=/etc/nvme
 initiatorname_file=/etc/iscsi/initiatorname.iscsi
 
+# dhcpcd reads its DUID from the file when it starts, and creates another
+# one when the file is missing.
 depend() {
-	before iscsid
+	before dhcpcd iscsid
 }
 
 # Prints the system UUID in lowercase, or nothing when the firmware gives
@@ -34,9 +38,17 @@ system_uuid() {
 	echo "$uuid" | grep -x -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 }
 
+# Prints the DUID-UUID of RFC 6355 for the UUID in the argument, in the
+# format of dhcpcd: the type 4, and the 16 bytes of the UUID, as hex
+# bytes separated by colons.
+duid_uuid() {
+	printf '00:04%s\n' "$(echo "$1" | tr -d '-' | sed 's/../:&/g')"
+}
+
 # Writes the names that derive from the UUID in the argument.
 write_names() {
-	mkdir -p "$nvme_dir" "${initiatorname_file%/*}" &&
+	mkdir -p "${duid_file%/*}" "$nvme_dir" "${initiatorname_file%/*}" &&
+		duid_uuid "$1" >"$duid_file" &&
 		echo "nqn.2014-08.org.nvmexpress:uuid:$1" >"$nvme_dir/hostnqn" &&
 		echo "$1" >"$nvme_dir/hostid" &&
 		echo "InitiatorName=iqn.2016-04.com.open-iscsi:$1" >"$initiatorname_file"
@@ -44,7 +56,7 @@ write_names() {
 
 start() {
 	local uuid
-	ebegin "Setting the NVMe host NQN and the iSCSI initiator name"
+	ebegin "Setting the names of the computer towards DHCP servers and storage targets"
 	uuid=$(system_uuid)
 	if [ -z "$uuid" ]; then
 		ewarn "The firmware has no usable system UUID, so the names change at each boot"

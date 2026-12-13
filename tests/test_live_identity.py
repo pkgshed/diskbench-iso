@@ -1,7 +1,7 @@
 """Checks how the live-identity service of the live system reads the
-system UUID, which the names towards storage targets derive from. A
-placeholder UUID that many computers share, or none, must yield nothing,
-so that the service picks a random UUID instead.
+system UUID, which the names towards servers derive from, and how it
+writes the DUID. A placeholder UUID that many computers share, or none,
+must yield nothing, so that the service picks a random UUID instead.
 """
 
 import subprocess
@@ -50,3 +50,20 @@ def test_system_uuid_rejects_placeholders(tmp_path: Path, content: str) -> None:
 
 def test_system_uuid_prints_nothing_without_the_file(tmp_path: Path) -> None:
     assert system_uuid(tmp_path / "missing") == ""
+
+
+def test_duid_uuid_holds_the_type_and_the_bytes_of_the_uuid() -> None:
+    result = subprocess.run(
+        [
+            "sh",
+            "-c",
+            '. "$1" && duid_uuid "$2"',
+            "sh",
+            str(SERVICE),
+            "5f2c3a9e-8b1d-4c6e-9a7f-0d4b2e1c3a5b",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == "00:04:5f:2c:3a:9e:8b:1d:4c:6e:9a:7f:0d:4b:2e:1c:3a:5b"

@@ -9,12 +9,21 @@ from pathlib import Path
 import pytest
 
 from diceware import joins_words
-from live_system import SYSTEM_UUID, LiveSystem
+from live_system import IPV6_PREFIX, SYSTEM_UUID, LiveSystem
 from repository import ROOT, apkbuild_variables, shell_variables
 
 pytestmark = pytest.mark.boot
 
 WORDLIST = "/usr/share/eff-wordlist/eff_large_wordlist.txt"
+
+# SLAAC appends the EUI-64 of the MAC address 52:54:00:12:34:56 to the
+# prefix: the MAC address with ff:fe in the middle, and the
+# universal/local bit of the first byte flipped, 52 to 50.
+SLAAC_ADDRESS = f"{IPV6_PREFIX}5054:ff:fe12:3456"
+LINK_LOCAL_ADDRESS = "fe80::5054:ff:fe12:3456"
+
+# The DUID-UUID of RFC 6355: the type 4, and the bytes of the UUID.
+DUID = "00:04:" + ":".join(SYSTEM_UUID.replace("-", "")[i : i + 2] for i in range(0, 32, 2))
 
 # The short run of the image check of diskbench: the fill, a queue depth
 # test, which needs the asynchronous engine of fio, and a flush test, on
@@ -86,6 +95,32 @@ def test_diskbench_reports_the_packaged_version(live_system: LiveSystem) -> None
 )
 def test_tool_runs(live_system: LiveSystem, command: str) -> None:
     live_system.run(command)
+
+
+# Router advertisements and SLAAC take a few seconds after boot, so each
+# check waits for its result first.
+def wait_and_show(check: str, show: str) -> str:
+    return f"for i in $(seq 30); do {check} && break; sleep 1; done; {show}"
+
+
+def test_slaac_address_derives_from_the_mac_address(live_system: LiveSystem) -> None:
+    show = "ip -o -6 addr show scope global"
+    addresses = live_system.run(wait_and_show(f"{show} | grep -q -F ' {SLAAC_ADDRESS}/64 '", show))
+    assert f" {SLAAC_ADDRESS}/64 " in addresses
+
+
+def test_ipv6_default_route_comes_from_the_router_advertisement(live_system: LiveSystem) -> None:
+    show = "ip -6 route show default"
+    routes = live_system.run(wait_and_show(f"{show} | grep -q 'via fe80::'", show))
+    assert routes.startswith("default via fe80::")
+
+
+def test_live_info_shows_the_direct_cable_login(live_system: LiveSystem) -> None:
+    assert f"ssh root@{LINK_LOCAL_ADDRESS}%INTERFACE" in live_system.run("live-info")
+
+
+def test_dhcp_duid_derives_from_the_system_uuid(live_system: LiveSystem) -> None:
+    assert live_system.run("cat /var/lib/dhcpcd/duid").strip() == DUID
 
 
 def test_storage_names_derive_from_the_system_uuid(live_system: LiveSystem) -> None:

@@ -34,8 +34,13 @@ COMMAND_TIMEOUT_SECONDS = 600
 TARGET_DISK_BYTES = 2 * 1024**3
 
 # The system UUID that the firmware of each test machine reports, which
-# the names towards storage targets derive from.
+# the names towards servers derive from.
 SYSTEM_UUID = "5f2c3a9e-8b1d-4c6e-9a7f-0d4b2e1c3a5b"
+
+# The network of QEMU announces this IPv6 prefix in its router
+# advertisements, and the network interface has this MAC address.
+IPV6_PREFIX = "fd00:1234:5678::"
+MAC_ADDRESS = "52:54:00:12:34:56"
 
 # live-info prints the login as lines such as "  password  WORDS" and
 # "  host key  SHA256:... (ED25519)". The console may show it more than
@@ -135,6 +140,7 @@ class LiveSystem:
     def _qemu_command(self) -> list[str]:
         target_disk = self.work / "target.img"
         report_errors = "werror=report,rerror=report"
+        forward_ssh = f"hostfwd=tcp:127.0.0.1:{self.ssh_port}-:22"
         with target_disk.open("wb") as disk:
             disk.truncate(TARGET_DISK_BYTES)
         # A reboot ends QEMU, so a kernel panic fails instead of booting
@@ -152,8 +158,8 @@ class LiveSystem:
             "-no-reboot",
             "-uuid", SYSTEM_UUID,
             "-serial", f"file:{self.serial_log}",
-            "-netdev", f"user,id=net,hostfwd=tcp:127.0.0.1:{self.ssh_port}-:22",
-            "-device", "virtio-net-pci,netdev=net",
+            "-netdev", f"user,id=net,ipv6-net={IPV6_PREFIX}/64,{forward_ssh}",
+            "-device", f"virtio-net-pci,netdev=net,mac={MAC_ADDRESS}",
             "-drive", f"if=none,id=target,format=raw,{report_errors},file={target_disk}",
             "-device", "virtio-blk-pci,drive=target",
             *accelerator_args(),

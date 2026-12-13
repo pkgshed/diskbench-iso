@@ -14,7 +14,7 @@ The live system offers the following:
 
 - **Boots anywhere.** One image boots with BIOS and with UEFI, from a disc or from a USB stick that you write it to.
 - **Runs from RAM.** The live system writes nothing to the disks of the computer. Only the boot medium stays in use.
-- **diskbench ready to run.** diskbench comes with fio and smartmontools, plus the tools to prepare a target: partitioning, filesystems, mdadm, LVM, cryptsetup, nvme-cli, and hdparm. tmux keeps long runs alive when an SSH connection drops.
+- **diskbench ready to run.** diskbench comes with fio and smartmontools, plus the tools to prepare a target: partitioning, filesystems, mdadm, LVM, cryptsetup, nvme-cli, and hdparm. lsusb and cyme show how a USB disk is connected, and dysk shows the free space of filesystems. tmux keeps long runs alive when an SSH connection drops.
 - **SSH without a shared secret.** Each boot sets a new random root password, a diceware passphrase of five words, and creates new SSH host keys. The screen and the serial console show both, and nothing else does.
 - **A serial console.** The boot loaders and the kernel write to the first serial port too, for servers without a screen.
 - **Optional features.** Build the ISO yourself with features that the releases leave out, such as OpenZFS to benchmark ZFS pools.

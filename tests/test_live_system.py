@@ -76,10 +76,22 @@ def test_diskbench_reports_the_packaged_version(live_system: LiveSystem) -> None
         "mount --version",
         "tmux -V",
         "rsync --version",
+        "lsusb --version",
+        "cyme --version",
+        "dysk --version",
     ],
 )
 def test_tool_runs(live_system: LiveSystem, command: str) -> None:
     live_system.run(command)
+
+
+# The live system has no udev, so lsusb reads the devices from sysfs. The
+# USB stick of the usb boot setup is a mass storage device, which
+# usb-storage drives.
+def test_lsusb_shows_the_driver_of_a_usb_disk(live_system: LiveSystem) -> None:
+    if live_system.setup.medium != "usb":
+        pytest.skip("only the usb boot setup has a USB disk")
+    assert "Driver=usb-storage" in live_system.run("lsusb -t")
 
 
 def test_short_benchmark_leaves_an_archive_that_scp_copies(

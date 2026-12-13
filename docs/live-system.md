@@ -78,6 +78,10 @@ To benchmark a disk through a new ext4 filesystem, follow these steps:
 
    Replace `DEVICE` with the device or the partition, such as `nvme0n1`.
 
+For a disk attached over USB, check how it's connected before you benchmark it. `lsusb -t` and `cyme --tree` show the speed of its link, such as 480M for USB 2 or 10000M for 10 Gb/s, and its driver: `uas` is faster than `usb-storage`. A fast drive on a slow link measures the link, not the drive.
+
+To see the free space of the mounted filesystems, run `dysk`. A target directory needs free space for the working set plus 1 GiB.
+
 The live system also holds `mkfs.xfs`, `mkfs.btrfs`, `parted`, `sfdisk`, `mdadm`, `lvm`, and `cryptsetup`, to measure other filesystems and setups. An ISO that you build with the `zfs` feature holds `zpool` and `zfs` as well; see [zfs](../features/zfs/README.md).
 
 ## Run a benchmark

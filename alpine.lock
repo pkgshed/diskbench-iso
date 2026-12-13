@@ -37,12 +37,14 @@ package x86_64 main chrony-openrc 4.9-r0 6c77ffd027297dc2b3b57bb88540f959fcd35b6
 package x86_64 main cryptsetup 2.8.8-r0 40d01818c32c96ca79f4dafc540a6fe45bb2f3324da759c1d682235ab699d3e8
 package x86_64 main cryptsetup-libs 2.8.8-r0 e74f5c087957bedfa6d79aba3e16ad19610bc8ae5ef75884fd565d9757f5f1f7
 package x86_64 main cryptsetup-openrc 2.8.8-r0 ec9b80c1aca9e88fc27bce5e9395aa8497c69de63dfa8154ed1e7f01324579bc
+package x86_64 community cyme 3.0.2-r0 270608d156bc0fd06edc7e9b311ed1f3ee9c111500b2e77eae14edc41ab7e428
 package x86_64 main device-mapper-event-libs 2.03.44-r1 94b76bd7b053b99f9df9dfd9fc0d9885bac20670e8bfa219f2f6e4121870d669
 package x86_64 main device-mapper-libs 2.03.44-r1 ac743ff1f5fa0865ceb6b16f138547e73a307ba1023f4d5d85f5db1fb0511af8
 package x86_64 main dhcpcd 10.5.2-r1 28d2e8d7391ecbce6799a5daeaf02aa1b59bde9be463e1fd4cca88b87d49196c
 package x86_64 main dhcpcd-openrc 10.5.2-r1 e0bfe18c2de1dafe1110f225c69d56ea28b3b8e560e6dc6235e8a32959cd9659
 package x86_64 main dmidecode 3.7-r0 9bccf8c4d70fe7a8ac7aefb839d2650f1dd909c99d97e949af68d5d48b436f11
 package x86_64 main dosfstools 4.2-r2 3df1b58ba05d7b903eca27b2320f7fe279ad57e0089bc090301f297ecb5ae6bf
+package x86_64 community dysk 3.8.2-r0 63bfc0ffa5a5d6001bfae9e78f84ad573a3c1dac484a5f17d7853bac70e4584c
 package x86_64 main e2fsprogs 1.47.4-r0 36aee186fa374692a3450e36da5aad3c89730a26bed9c12721514ba76c07b8d9
 package x86_64 main e2fsprogs-libs 1.47.4-r0 fcb06a8568fda76828ce397e9b521cb30161adb9d9aebb93fd32784caaf810d5
 package x86_64 main efibootmgr 18-r2 c7b42aa7a214b9c7ec8c53393c0f4a5c8ebe905f25c81bc71b972dc3a1428c1d
@@ -56,6 +58,7 @@ package x86_64 main grub 2.16-r4 9e3e9063a3854e0be8ec99f0bf4f879aab9f1a45f7b57d7
 package x86_64 main grub-efi 2.16-r4 214e635dc498f352ec1eb076b18ab11c7dbe54f4efd8a9c87441c65ce61009a9
 package x86_64 main hdparm 9.65-r2 aed0486416b7e216fcc0c0b591aaa2800550a277064ed65c1fffdde9940c01b3
 package x86_64 main hwdata-pci 0.413-r0 700b12e557cd85cf27d1862c6029913feca550be448fcb31215f32c84ccc14d0
+package x86_64 main hwdata-usb 0.413-r0 86342e5fd5c558f286643d3690f88ab3c5e40633653efc8549d0bd22b0f163f6
 package x86_64 main ifupdown-ng 0.13.0-r0 07d3100701ae8aa3991792f141b405a3ac5f38b5db17bbd38fb1b90c09cc56fd
 package x86_64 main inih 62-r0 deeae257a09d86956684a8a5381d05856bd5088100b56b76691a853d9c4b45e0
 package x86_64 main intel-ucode 20261110-r0 775fb10db574b83c4b017dc50a59767fafda0a4e84fd268367a4bc867c563cdf
@@ -88,6 +91,7 @@ package x86_64 main libsmartcols 2.42.4-r3 e5a7c506437741b3040c0bd136b0f8d72fcdc
 package x86_64 main libssl3 3.5.10-r0 6a470f7a398d115425f2e0393408f5e13e6eba2eebb11091f488e51c91e5d5da
 package x86_64 main libstdc++ 15.2.0-r9 f4929ec367086be137ccf13149faae1675e3a6d5affaa9ed3bb21d8202c3f37f
 package x86_64 main libunistring 1.4.2-r0 395e8f8778d969718746266339546d9333afec1129993b732f3bacb7ab5254e7
+package x86_64 main libusb 1.0.30-r0 9fb49fe1f1030cf3d6cc7b42a6ffcffacc122475ea5d4512041c11291486be9d
 package x86_64 main libuuid 2.42.4-r3 d1a8276a8f57514f5a35dc8fca7b6ecea109ce5f6e228ebd6278eca5aa8ec561
 package x86_64 main libxxhash 0.8.3-r1 0e0e467b193c3f1adc86576db00873b862af1183c40a01672a3056b73ccfdeaf
 package x86_64 main linux-firmware 20261124-r0 a29e7116b6ae36f0aa848bedf66cce04ac213cdfe87df1a19534f36533477793
@@ -250,6 +254,7 @@ package x86_64 main syslinux 6.04_pre1-r19 78dfab0afc5e2397633a3d9b3d7e912392707
 package x86_64 main tar 1.35-r5 9e0d7979506f3ffb878fd2d668b530e97ba8f1a8683830e4c46d6a9483426c13
 package x86_64 main tmux 3.8a-r0 76b8723f2d9fcc8a96c9b3766f7b8f2593f00c3fe9d5d56a601055c0e571ea92
 package x86_64 main umount 2.42.4-r3 f21dfd9ca22d9a87fd8609fd9a9df2695c3c6ae32ab5457cb843b38b7efba956
+package x86_64 main usbutils 020-r0 1253e1d3ee9345bd36710c64dab82f6a29eecd220356d88122817a8ae6fe7c75
 package x86_64 main userspace-rcu 0.15.3-r0 181bc455d7b78b58ec566a01e1fcd689b573ca355345d9c776d39ec037df2916
 package x86_64 main util-linux-misc 2.42.4-r3 31ecafb1e72ce8dec849c8825578c93bac72716e95852a68484b5b497f05a5d4
 package x86_64 main utmps-libs 0.1.3.4-r1 84a4cf01527cc6101ab9a20fb22f4667d7b0f25e00d93b139a5713cf04cac94d

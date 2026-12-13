@@ -29,6 +29,7 @@ blkid
 btrfs-progs
 cryptsetup
 dosfstools
+dysk
 e2fsprogs
 exfatprogs
 findmnt
@@ -46,9 +47,12 @@ util-linux-misc
 wipefs
 xfsprogs
 
-# The hardware of the computer
+# The hardware of the computer, and the link speed and driver of disks
+# attached over USB
+cyme
 dmidecode
 pciutils
+usbutils
 
 # Long sessions over SSH, and copying run archives
 rsync

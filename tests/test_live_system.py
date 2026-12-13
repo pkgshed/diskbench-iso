@@ -3,6 +3,7 @@ console shows the SSH login, root logs in over SSH with it, the tools
 run, and a short benchmark leaves a run archive that scp copies back.
 """
 
+import ipaddress
 import zipfile
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import pytest
 
 from diceware import joins_words
 from live_system import IPV6_PREFIX, SYSTEM_UUID, LiveSystem
+from network_capture import dhcpv4_client_identifiers
 from repository import ROOT, apkbuild_variables, shell_variables
 
 pytestmark = pytest.mark.boot
@@ -19,7 +21,9 @@ WORDLIST = "/usr/share/eff-wordlist/eff_large_wordlist.txt"
 # SLAAC appends the EUI-64 of the MAC address 52:54:00:12:34:56 to the
 # prefix: the MAC address with ff:fe in the middle, and the
 # universal/local bit of the first byte flipped, 52 to 50.
-SLAAC_ADDRESS = f"{IPV6_PREFIX}5054:ff:fe12:3456"
+# ip prints addresses in the canonical form of RFC 5952, which
+# ipaddress writes as well.
+SLAAC_ADDRESS = str(ipaddress.IPv6Address(f"{IPV6_PREFIX}5054:ff:fe12:3456"))
 LINK_LOCAL_ADDRESS = "fe80::5054:ff:fe12:3456"
 
 # The DUID-UUID of RFC 6355: the type 4, and the bytes of the UUID.
@@ -121,6 +125,17 @@ def test_live_info_shows_the_direct_cable_login(live_system: LiveSystem) -> None
 
 def test_dhcp_duid_derives_from_the_system_uuid(live_system: LiveSystem) -> None:
     assert live_system.run("cat /var/lib/dhcpcd/duid").strip() == DUID
+
+
+# dhcpcd reads the DUID when it starts. Had it started before the
+# live-identity service, it would have sent a DUID of its own, which the
+# file of the service would not show.
+def test_dhcpv4_messages_carry_the_duid(live_system: LiveSystem) -> None:
+    identifiers = dhcpv4_client_identifiers(live_system.network_capture.read_bytes())
+    assert identifiers, "the live system sent no DHCPv4 message with a client identifier"
+    duid = bytes.fromhex(DUID.replace(":", ""))
+    # The client identifier of RFC 4361: the type 255, an IAID, the DUID.
+    assert {(identifier[0], identifier[5:]) for identifier in identifiers} == {(255, duid)}
 
 
 def test_storage_names_derive_from_the_system_uuid(live_system: LiveSystem) -> None:

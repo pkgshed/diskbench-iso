@@ -123,13 +123,15 @@ def medium_args(medium: Medium, iso: Path) -> list[str]:
 
 class LiveSystem:
     """A live system in QEMU, with a second, empty disk at /dev/vda for
-    benchmarks, and its SSH server at a port of 127.0.0.1."""
+    benchmarks, and its SSH server at a port of 127.0.0.1. QEMU records
+    the network traffic of the live system in its network capture."""
 
     def __init__(self, iso: Path, setup: BootSetup, work: Path) -> None:
         self.iso = iso
         self.setup = setup
         self.work = work
         self.serial_log = work / "serial.log"
+        self.network_capture = work / "network.pcap"
         self.ssh_port = free_port()
         self.login: ConsoleLogin | None = None
         self.scanned_host_key: str | None = None
@@ -160,6 +162,7 @@ class LiveSystem:
             "-serial", f"file:{self.serial_log}",
             "-netdev", f"user,id=net,ipv6-net={IPV6_PREFIX}/64,{forward_ssh}",
             "-device", f"virtio-net-pci,netdev=net,mac={MAC_ADDRESS}",
+            "-object", f"filter-dump,id=capture,netdev=net,file={self.network_capture}",
             "-drive", f"if=none,id=target,format=raw,{report_errors},file={target_disk}",
             "-device", "virtio-blk-pci,drive=target",
             *accelerator_args(),

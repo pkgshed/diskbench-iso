@@ -31,7 +31,7 @@ The repository holds the following files:
 : APKBUILDs for what Alpine lacks: diskbench, from its signed release archives, and the wordlist of the root password.
 
 `mkimage/`
-: The mkimage profile, and the script that packs the overlay into the apkovl, the archive that the live system unpacks at boot.
+: The mkimage profile, the script that packs the overlay into the apkovl, the archive that the live system unpacks at boot, and a patch for `update-kernel` of Alpine. The build applies the patch to a copy of `update-kernel`, which then leaves the firmware of the GPU drivers and the `System.map` file out of the image.
 
 `scripts/`
 : The stages of the build, which run in the build container.
@@ -190,7 +190,7 @@ To build from a new release of Alpine, follow these steps:
    - `APORTS_COMMIT` to the commit of the tag of the release in the aports repository. To print it, run `git ls-remote https://gitlab.alpinelinux.org/alpine/aports.git 'refs/tags/vRELEASE^{}'`.
 
 2. Compare the new `scripts/mkimg.base.sh` of the aports repository with the old one, because the profile in `mkimage/mkimg.diskbench.sh` builds on it.
-3. Run `just lock`, `just build`, and `just test`.
+3. Run `just lock`, `just build`, and `just test`. When the build stops because `mkimage/update-kernel.patch` doesn't apply, update the patch for the new `update-kernel` of the alpine-conf package.
 
 ## Publish a release
 

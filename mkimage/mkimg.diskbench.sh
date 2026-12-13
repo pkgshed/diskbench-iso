@@ -38,6 +38,15 @@ profile_diskbench() {
 	kernel_cmdline="console=ttyS0,115200 console=tty0"
 	syslinux_serial="0 115200"
 
+	# A benchmark needs no graphics, so the modloop leaves out the firmware
+	# of the GPU drivers, about 140 MB. The patched update-kernel of the
+	# build removes these folders, see mkimage/update-kernel.patch.
+	# Without their firmware, the drivers would take the screen over from
+	# the firmware of the computer and then fail, which leaves it black.
+	# overlay/etc/modprobe.d/diskbench-live.conf keeps them unloaded, so
+	# the console stays on the framebuffer of the firmware.
+	export DISKBENCH_SKIPPED_FIRMWARE="amdgpu i915 nvidia radeon xe"
+
 	# The init of the initramfs adds openssl to the packages that it
 	# installs, to check the signature of the modloop, so the boot medium
 	# needs it next to the world.

@@ -65,13 +65,25 @@ collect_licences() {
 }
 
 # mkimage.sh loads the profiles next to it, so the aports scripts and the
-# files of the mkimage directory go into one directory.
+# scripts of the mkimage directory go into one directory.
 prepare_mkimage() {
 	mkdir -p /work/mkimage
 	for path in $aports_files; do
 		cp "$aports_cache/$path" /work/mkimage/
 	done
-	cp "$mkimage_dir"/* /work/mkimage/
+	cp "$mkimage_dir"/*.sh /work/mkimage/
+}
+
+# mkimage.sh runs update-kernel to build the kernel, the initramfs, and
+# the modloop. run_mkimage puts a patched copy first on the PATH, which
+# leaves out the firmware that the profile names. The patch must apply
+# without fuzz, so a changed update-kernel stops the build until the
+# patch follows it.
+patch_update_kernel() {
+	mkdir -p /work/bin
+	cp /usr/sbin/update-kernel /work/bin/update-kernel
+	patch --quiet --fuzz=0 --no-backup-if-mismatch \
+		/work/bin/update-kernel "$mkimage_dir/update-kernel.patch"
 }
 
 # mkimage.sh reads the apkovl script of the profile from the working
@@ -82,7 +94,8 @@ run_mkimage() {
 	compose_world /work/world
 	(
 		cd /work/mkimage
-		DISKBENCH_WORLD=/work/world \
+		PATH="/work/bin:$PATH" \
+			DISKBENCH_WORLD=/work/world \
 			DISKBENCH_OVERLAYS="$overlay_dirs" \
 			DISKBENCH_FEATURES="$features" \
 			DISKBENCH_FEATURES_DIR="$features_dir" \
@@ -122,5 +135,6 @@ select_features "$@"
 build_local_packages
 collect_licences
 prepare_mkimage
+patch_update_kernel
 run_mkimage
 pack_release_archive

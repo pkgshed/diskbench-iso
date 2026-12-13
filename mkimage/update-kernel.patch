@@ -1,0 +1,35 @@
+The build applies this patch to a copy of update-kernel of alpine-conf,
+which mkimage.sh runs to build the kernel, the initramfs, and the modloop
+of the ISO, see patch_update_kernel in scripts/build-iso.sh. The copy
+leaves out the firmware folders that the profile names, and System.map.
+
+--- a/update-kernel
++++ b/update-kernel
+@@ -283,6 +283,17 @@
+ fi
+ _apk add --no-scripts alpine-base $PACKAGES
+ 
++# diskbench-iso: the firmware folders that DISKBENCH_SKIPPED_FIRMWARE
++# names stay out of the modloop, see mkimage/mkimg.diskbench.sh. A
++# missing folder stops the build, so that a renamed one can't return.
++for _skipped in ${DISKBENCH_SKIPPED_FIRMWARE:-}; do
++	if ! [ -d "$ROOTFS/lib/firmware/$_skipped" ]; then
++		error "skip firmware $_skipped: no such folder in $ROOTFS/lib/firmware"
++		exit 1
++	fi
++	rm -rf "$ROOTFS/lib/firmware/$_skipped"
++done
++
+ if [ -n "$APK_PUBKEY" ]; then
+ 	mkdir -p "$ROOTFS"/etc/apk/keys
+ 	cp "$APK_PUBKEY" "$ROOTFS"/etc/apk/keys/
+@@ -377,7 +388,8 @@
+ $MOCK mkinitfs $MKINITFS_ARGS -q -b $ROOTFS -F "$features base squashfs" \
+ 	-o "$STAGING/initramfs-$FLAVOR" "$KVER"
+ 
+-for file in System.map config vmlinuz; do
++# diskbench-iso: nothing on the boot medium reads System.map.
++for file in config vmlinuz; do
+ 	cp "$BOOT/$file-$KVER" "$STAGING" 2>/dev/null \
+ 		|| cp "$BOOT/$file-$FLAVOR" "$STAGING" 2>/dev/null \
+ 		|| cp "$BOOT/$file" "$STAGING" 2>/dev/null \

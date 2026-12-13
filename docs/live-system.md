@@ -11,6 +11,8 @@ The live system needs the following:
 - A USB stick or a disc with the image; see [Get started](../README.md#get-started).
 - A computer with an SSH client to log in from, and a network with DHCP or IPv6 router advertisements, or a direct cable between the two computers. Without either, use the screen and keyboard of the computer.
 
+The live system loads no GPU drivers, and the ISO holds no GPU firmware. The screen shows the console at the resolution that the firmware of the computer sets.
+
 ## Boot the live system
 
 To boot the live system, follow these steps:

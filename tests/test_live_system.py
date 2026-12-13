@@ -1,6 +1,7 @@
 """Checks the live system as a user meets it, with any features: the
 console shows the SSH login, root logs in over SSH with it, the tools
-run, and a short benchmark leaves a run archive that scp copies back.
+run, the GPU drivers stay unloaded without their firmware, and a short
+benchmark leaves a run archive that scp copies back.
 """
 
 import ipaddress
@@ -154,6 +155,36 @@ def test_lsusb_shows_the_driver_of_a_usb_disk(live_system: LiveSystem) -> None:
     if live_system.setup.medium != "usb":
         pytest.skip("only the usb boot setup has a USB disk")
     assert "Driver=usb-storage" in live_system.run("lsusb -t")
+
+
+# The modloop leaves out the firmware of the GPU drivers, and keeps the
+# firmware of other drivers, such as that of Realtek network cards.
+GPU_FIRMWARE = {"amdgpu", "i915", "nvidia", "radeon", "xe"}
+GPU_DRIVERS = ["amdgpu", "i915", "nouveau", "radeon", "xe"]
+
+
+def test_modloop_leaves_out_the_gpu_firmware(live_system: LiveSystem) -> None:
+    firmware = set(live_system.run("ls /lib/firmware/").split())
+    assert firmware & GPU_FIRMWARE == set()
+    assert "rtl_nic" in firmware
+
+
+# mdev and hwdrivers load the drivers of the hardware with modprobe -b,
+# which skips blacklisted drivers. Without the blacklist, modprobe loads
+# a GPU driver even without its hardware, so the test needs none.
+@pytest.mark.parametrize("driver", GPU_DRIVERS)
+def test_hardware_detection_skips_a_gpu_driver(live_system: LiveSystem, driver: str) -> None:
+    module = live_system.run(f"find /lib/modules/$(uname -r) -name '{driver}.ko*'")
+    assert module.strip(), f"the kernel has no {driver} module"
+    live_system.run(f"modprobe -b -q {driver} || true")
+    loaded = {line.split()[0] for line in live_system.run("cat /proc/modules").splitlines()}
+    assert driver not in loaded
+
+
+def test_boot_medium_holds_no_system_map(live_system: LiveSystem) -> None:
+    boot_files = live_system.run("ls /media/*/boot/").split()
+    assert "vmlinuz-lts" in boot_files
+    assert not [name for name in boot_files if name.startswith("System.map")]
 
 
 def test_short_benchmark_leaves_an_archive_that_scp_copies(

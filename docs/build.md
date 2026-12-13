@@ -158,7 +158,7 @@ To pin the newest packages of the branch, follow these steps:
 
 3. Run `just build` and `just test`, and commit the lock files.
 
-To compare the lock files with the branch without committing anything, run `just check-lock`. It writes the lock files again, and fails when one of them changed.
+To compare the lock files with the branch without changing them, run `just check-lock`. It reads only the index of the branch, downloads no package, and fails when a lock file pins other versions than the branch offers.
 
 ## Update diskbench
 
@@ -195,7 +195,7 @@ To build from a new release of Alpine, follow these steps:
 GitHub Actions run the following workflows:
 
 - **CI** runs for every push to `main` and every pull request. It runs `just check`, builds the base ISO, without features, and boots it with each firmware from each medium. The ISO of each run is an artifact of the run.
-- **Lock** runs every Monday, and fails when the newest packages of the branch differ from the lock files.
+- **Lock** runs every Monday, and fails when the newest packages of the branch differ from the lock files. It compares versions only, and downloads no package.
 - **Release** runs for each version tag. It runs the CI workflow, signs the ISO and its checksum with cosign, and publishes them as a GitHub release.
 
 A release must be reproducible, so it needs the signing key of the repository. To give it to the workflows, store the key as the `APK_SIGNING_KEY` secret of the repository:

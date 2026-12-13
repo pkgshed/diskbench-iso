@@ -78,9 +78,9 @@ lock:
     cp -R {{ quote(lock_dir) }}/. {{ quote(root) }}/
     rm -rf {{ quote(lock_dir) }}
 
-# Fail when the newest Alpine packages differ from the lock files.
-check-lock: lock
-    git diff --exit-code -- alpine.lock features
+# Fail when the newest packages of the release branch differ from the lock files, without downloading packages.
+check-lock:
+    {{ podman }} {{ image }} sh /src/scripts/check-lock.sh
 
 # List the optional features of the ISO.
 list-features:

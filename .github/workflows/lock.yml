@@ -3,7 +3,7 @@
 # "just lock" pins the new versions. This workflow compares the lock files
 # of the base ISO and of every feature with the branch every week, and
 # fails with the changed packages, so the locks can be renewed before a
-# build needs them.
+# build needs them. It compares versions only, and downloads no package.
 name: Lock
 
 on:

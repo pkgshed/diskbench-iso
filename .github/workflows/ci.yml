@@ -111,7 +111,7 @@ jobs:
 
       - name: Check the ISO against its checksum
         working-directory: build/out
-        run: sha256sum --check *.iso.sha256
+        run: sha256sum --check ./*.iso.sha256
 
       # QEMU and the UEFI firmware come from Ubuntu. They run the tests and
       # do not go into the ISO.

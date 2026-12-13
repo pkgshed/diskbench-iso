@@ -115,10 +115,19 @@ jobs:
 
       # QEMU and the UEFI firmware come from Ubuntu. They run the tests and
       # do not go into the ISO.
+      #
+      # The runner image configures other repositories as well, such as the
+      # one of Microsoft, and apt fails when one of them does. apt reads
+      # only the sources of Ubuntu here, from a directory of their own.
       - name: Install QEMU and OVMF
+        shell: bash
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends qemu-system-x86 ovmf
+          sources="$RUNNER_TEMP/apt-sources"
+          mkdir -p "$sources"
+          cp /etc/apt/sources.list.d/ubuntu.sources "$sources/"
+          apt_options=(-o Dir::Etc::SourceList=/dev/null -o "Dir::Etc::SourceParts=$sources")
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install --yes --no-install-recommends qemu-system-x86 ovmf
 
       # The runner has KVM, but its user may not open the device. Without
       # KVM, QEMU emulates the CPU, which takes many times as long.

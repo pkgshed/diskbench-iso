@@ -62,6 +62,7 @@ rc_add loopback boot
 rc_add dhcpcd default
 rc_add chronyd default
 rc_add live-password default
+rc_add live-identity default
 rc_add sshd default
 rc_add local default
 

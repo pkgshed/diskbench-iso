@@ -33,6 +33,10 @@ COMMAND_TIMEOUT_SECONDS = 600
 # is sparse, so it takes no space until the run writes.
 TARGET_DISK_BYTES = 2 * 1024**3
 
+# The system UUID that the firmware of each test machine reports, which
+# the names towards storage targets derive from.
+SYSTEM_UUID = "5f2c3a9e-8b1d-4c6e-9a7f-0d4b2e1c3a5b"
+
 # live-info prints the login as lines such as "  password  WORDS" and
 # "  host key  SHA256:... (ED25519)". The console may show it more than
 # once, and the last one counts.
@@ -146,6 +150,7 @@ class LiveSystem:
             "-display", "none",
             "-monitor", "none",
             "-no-reboot",
+            "-uuid", SYSTEM_UUID,
             "-serial", f"file:{self.serial_log}",
             "-netdev", f"user,id=net,hostfwd=tcp:127.0.0.1:{self.ssh_port}-:22",
             "-device", "virtio-net-pci,netdev=net",

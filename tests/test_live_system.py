@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from diceware import joins_words
-from live_system import LiveSystem
+from live_system import SYSTEM_UUID, LiveSystem
 from repository import ROOT, apkbuild_variables, shell_variables
 
 pytestmark = pytest.mark.boot
@@ -79,10 +79,22 @@ def test_diskbench_reports_the_packaged_version(live_system: LiveSystem) -> None
         "lsusb --version",
         "cyme --version",
         "dysk --version",
+        "iperf3 --version",
+        "ethtool --version",
+        "iscsiadm --version",
     ],
 )
 def test_tool_runs(live_system: LiveSystem, command: str) -> None:
     live_system.run(command)
+
+
+def test_storage_names_derive_from_the_system_uuid(live_system: LiveSystem) -> None:
+    hostnqn = f"nqn.2014-08.org.nvmexpress:uuid:{SYSTEM_UUID}"
+    assert live_system.run("cat /etc/nvme/hostnqn").strip() == hostnqn
+    assert live_system.run("cat /etc/nvme/hostid").strip() == SYSTEM_UUID
+    assert live_system.run("nvme show-hostnqn").strip() == hostnqn
+    initiator_name = f"InitiatorName=iqn.2016-04.com.open-iscsi:{SYSTEM_UUID}"
+    assert live_system.run("cat /etc/iscsi/initiatorname.iscsi").strip() == initiator_name
 
 
 # The live system has no udev, so lsusb reads the devices from sysfs. The

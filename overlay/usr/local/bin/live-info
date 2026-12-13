@@ -1,12 +1,15 @@
 #!/bin/sh
 # Prints how to reach the diskbench live system over SSH: its network
 # addresses, the root password of this boot, and the fingerprint of its
-# host key, which an SSH client shows on its first connection. Root sees
-# it after logging in on the screen or on the serial console, and can run
-# it again at any time.
+# host key, which an SSH client shows on its first connection. It also
+# prints the names that storage targets see, to grant the live system
+# access. Root sees it after logging in on the screen or on the serial
+# console, and can run it again at any time.
 
 password_file=/run/live-password
 host_key=/etc/ssh/ssh_host_ed25519_key.pub
+hostnqn_file=/etc/nvme/hostnqn
+initiatorname_file=/etc/iscsi/initiatorname.iscsi
 address_timeout_seconds=20
 
 # Prints the global IPv4 addresses, then the global IPv6 addresses of the
@@ -95,6 +98,25 @@ print_ssh_login() {
 	echo
 }
 
+# Prints the content of FILE without the PREFIX, or a notice when the
+# live-identity service has not written it.
+identity() {
+	file=$1 prefix=$2
+	if [ -r "$file" ]; then
+		sed -n "s/^$prefix//p" "$file"
+	else
+		echo "none: the live-identity service has not run"
+	fi
+}
+
+print_storage_names() {
+	echo "Storage targets see this computer as"
+	echo "  NVMe      $(identity "$hostnqn_file" "")"
+	echo "  iSCSI     $(identity "$initiatorname_file" "InitiatorName=")"
+	echo
+}
+
 wait_for_address
 print_versions
 print_ssh_login
+print_storage_names

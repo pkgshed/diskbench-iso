@@ -47,6 +47,14 @@ util-linux-misc
 wipefs
 xfsprogs
 
+# Storage over the network: iSCSI, whose service starts only on demand,
+# and the speed of the network, which caps every benchmark across it.
+# nvme-cli above connects to NVMe over TCP and RDMA.
+ethtool
+iperf3
+open-iscsi
+open-iscsi-openrc
+
 # The hardware of the computer, and the link speed and driver of disks
 # attached over USB
 cyme

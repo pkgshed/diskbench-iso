@@ -1,0 +1,55 @@
+#!/sbin/openrc-run
+# Gives the live system the same names towards storage targets at each
+# boot: the host NQN and the host ID of NVMe over Fabrics, and the
+# initiator name of iSCSI. Targets often grant access by these names.
+# They derive from the system UUID in the firmware, so a computer keeps
+# its names across boots, and two computers get different ones. Without
+# a usable system UUID, the service picks a random one, and the names
+# last until the next boot. live-info shows the names.
+
+# shellcheck disable=SC2034 # openrc-run reads the description.
+description="Set the NVMe host NQN and the iSCSI initiator name"
+
+uuid_file=/sys/class/dmi/id/product_uuid
+nvme_dir=/etc/nvme
+initiatorname_file=/etc/iscsi/initiatorname.iscsi
+
+depend() {
+	before iscsid
+}
+
+# Prints the system UUID in lowercase, or nothing when the firmware gives
+# none, or a placeholder that many computers share: all zeros, all ones,
+# or the default of the AMI firmware.
+system_uuid() {
+	local uuid
+	uuid=$(tr 'A-F' 'a-f' <"$uuid_file" 2>/dev/null) || return 0
+	case "$uuid" in
+	00000000-0000-0000-0000-000000000000 | \
+		ffffffff-ffff-ffff-ffff-ffffffffffff | \
+		03000200-0400-0500-0006-000700080009)
+		return 0
+		;;
+	esac
+	echo "$uuid" | grep -x -E '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+}
+
+# Writes the names that derive from the UUID in the argument.
+write_names() {
+	mkdir -p "$nvme_dir" "${initiatorname_file%/*}" &&
+		echo "nqn.2014-08.org.nvmexpress:uuid:$1" >"$nvme_dir/hostnqn" &&
+		echo "$1" >"$nvme_dir/hostid" &&
+		echo "InitiatorName=iqn.2016-04.com.open-iscsi:$1" >"$initiatorname_file"
+}
+
+start() {
+	local uuid
+	ebegin "Setting the NVMe host NQN and the iSCSI initiator name"
+	uuid=$(system_uuid)
+	if [ -z "$uuid" ]; then
+		ewarn "The firmware has no usable system UUID, so the names change at each boot"
+		uuid=$(cat /proc/sys/kernel/random/uuid)
+	fi
+	write_names "$uuid"
+	eend $?
+}

@@ -1,6 +1,6 @@
 # Use the live system
 
-This guide is for people who boot the diskbench live system to benchmark the disks of a computer. It shows how to boot the image, log in, prepare a target, run diskbench, and copy the run archives off before you shut down. For the profiles and options of diskbench, see the [diskbench documentation](https://github.com/pkgshed/diskbench#documentation).
+This guide is for people who boot the diskbench live system to benchmark the disks of a computer, or storage across the network. It shows how to boot the image, log in, prepare a target, connect network storage, run diskbench, and copy the run archives off before you shut down. For the profiles and options of diskbench, see the [diskbench documentation](https://github.com/pkgshed/diskbench#documentation).
 
 ## Before you begin
 
@@ -80,9 +80,94 @@ To benchmark a disk through a new ext4 filesystem, follow these steps:
 
 For a disk attached over USB, check how it's connected before you benchmark it. `lsusb -t` and `cyme --tree` show the speed of its link, such as 480M for USB 2 or 10000M for 10 Gb/s, and its driver: `uas` is faster than `usb-storage`. A fast drive on a slow link measures the link, not the drive.
 
+A drive in a Thunderbolt or USB4 enclosure appears as a disk only after the computer authorizes the enclosure. Desktop systems do this with a service that the live system lacks, so check the security level, and authorize the enclosure yourself:
+
+```sh
+cat /sys/bus/thunderbolt/devices/domain0/security
+cat /sys/bus/thunderbolt/devices/*/authorized
+echo 1 > /sys/bus/thunderbolt/devices/DEVICE/authorized
+```
+
+Replace `DEVICE` with the enclosure whose `authorized` file holds `0`, such as `0-1`. A security level of `none` needs no authorization. Thunderbolt carries less PCIe bandwidth than a fast NVMe drive can use, so a benchmark there measures the connection as much as the drive.
+
 To see the free space of the mounted filesystems, run `dysk`. A target directory needs free space for the working set plus 1 GiB.
 
 The live system also holds `mkfs.xfs`, `mkfs.btrfs`, `parted`, `sfdisk`, `mdadm`, `lvm`, and `cryptsetup`, to measure other filesystems and setups. An ISO that you build with the `zfs` feature holds `zpool` and `zfs` as well; see [zfs](../features/zfs/README.md).
+
+## Benchmark network storage
+
+diskbench measures storage across the network through a block device or a mounted filesystem, as it measures a local disk. The live system holds the clients of the kernel for NVMe over TCP and RDMA, iSCSI, and Ceph.
+
+### Measure the network first
+
+A benchmark across the network can't exceed the speed of the network. To measure the network, follow these steps:
+
+1. Show the link speed of the network interface, such as `Speed: 25000Mb/s`:
+
+   ```sh
+   ethtool INTERFACE
+   ```
+
+   Replace `INTERFACE` with the network interface towards the storage, such as `eth1`. `ip link` lists the interfaces.
+
+2. On a computer next to the storage, start an iperf3 server with `iperf3 -s`.
+3. On the live system, measure in both directions:
+
+   ```sh
+   iperf3 -c SERVER
+   iperf3 -c SERVER -R
+   ```
+
+   Replace `SERVER` with the address of the iperf3 server.
+
+DHCP sets up every interface with a link. For a storage network without DHCP, set the address yourself, and the MTU if the network uses jumbo frames:
+
+```sh
+ip addr add ADDRESS/PREFIX dev INTERFACE
+ip link set INTERFACE mtu 9000 up
+```
+
+### Grant the live system access
+
+Storage targets often grant access by the name of the host: the host NQN for NVMe over Fabrics, and the initiator name for iSCSI. The live system derives both from the system UUID in the firmware, so a computer keeps its names across boots. The login shows them under **Storage targets see this computer as**; add them to the access list of the target. When the firmware has no usable system UUID, the boot warns about it, and the names change at each boot.
+
+### Connect NVMe over TCP
+
+To connect a subsystem of an NVMe over TCP target, run the following commands:
+
+```sh
+modprobe nvme-tcp
+nvme discover -t tcp -a ADDRESS -s 4420
+nvme connect -t tcp -a ADDRESS -s 4420 -n SUBSYSTEM_NQN
+nvme list
+```
+
+Replace `ADDRESS` with the address of the target, and `SUBSYSTEM_NQN` with an NQN that `nvme discover` lists. `nvme list` shows the new NVMe devices. For NVMe over RDMA, load `nvme-rdma` and use `-t rdma`. To disconnect, run `nvme disconnect -n SUBSYSTEM_NQN`.
+
+The kernel of the live system supports neither TLS for NVMe over TCP nor the in-band authentication of NVMe hosts, so a target must not require them.
+
+### Connect iSCSI
+
+To log in to an iSCSI target, run the following commands:
+
+```sh
+rc-service iscsid start
+iscsiadm -m discovery -t sendtargets -p ADDRESS
+iscsiadm -m node -T TARGET_IQN -p ADDRESS --login
+lsblk -o NAME,SIZE,TRAN
+```
+
+Replace `ADDRESS` with the address of the target, and `TARGET_IQN` with a target that the discovery lists. The disks of the target appear with the transport `iscsi`. To log out, run the login command with `--logout` instead of `--login`.
+
+### Use Ceph
+
+To mount CephFS, pass the addresses of the monitors and the key of a client:
+
+```sh
+mount -t ceph MONITOR:6789:/ /mnt -o name=CLIENT,secret=KEY
+```
+
+Replace `MONITOR` with the address of a monitor, `CLIENT` with the name of the Ceph client, such as `admin`, and `KEY` with its key.
 
 ## Run a benchmark
 

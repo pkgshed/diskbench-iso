@@ -46,7 +46,7 @@ podman := "podman run --rm --security-opt label=disable --volume " + quote(root)
 # ShellCheck lints the shell scripts. They run in the build container,
 # whose sh is busybox, or in the live system, which is Alpine as well.
 shellcheck := "docker.io/koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d"
-shell_scripts := "scripts/*.sh mkimage/*.sh features/*/profile.sh overlay/etc/init.d/live-password overlay/etc/local.d/live-info.start overlay/etc/profile.d/live-info.sh overlay/usr/local/bin/live-info"
+shell_scripts := "scripts/*.sh mkimage/*.sh features/*/profile.sh overlay/etc/init.d/* overlay/etc/local.d/live-info.start overlay/etc/profile.d/live-info.sh overlay/usr/local/bin/live-info"
 
 # List the recipes.
 default:

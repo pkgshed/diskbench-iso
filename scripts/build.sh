@@ -7,7 +7,8 @@
 # As root, it sets up the container: it checks the cache against the
 # lock, installs the tools of the build from it, and trusts the signing
 # key. mkimage.sh refuses to run as root, so build-iso.sh then builds the
-# ISO as an unprivileged user, and this script copies it to /out.
+# ISO and its release archive as an unprivileged user, and this script
+# copies both to /out.
 #
 # SOURCE_DATE_EPOCH, the time of the commit, sets the timestamps in the
 # ISO, and ISO_VERSION names it. With the same commit, features, cache,
@@ -63,11 +64,16 @@ build_iso_as_builder() {
 	HOME="/home/$builder" su -p -s /bin/sh "$builder" -c "sh /src/scripts/build-iso.sh $features"
 }
 
-publish_iso() {
-	cp "$iso_dir/$iso" "/out/$iso"
-	(cd /out && sha256sum "$iso" >"$iso.sha256")
-	msg "wrote $iso"
-	cat "/out/$iso.sha256" >&2
+# The output directory receives the ISO, which the boot tests boot, and
+# the release archive, which CI and the releases publish, each with its
+# checksum.
+publish_release() {
+	for file in "$iso" "$release_archive"; do
+		cp "$iso_dir/$file" "/out/$file"
+		(cd /out && sha256sum "$file" >"$file.sha256")
+		msg "wrote $file"
+		cat "/out/$file.sha256" >&2
+	done
 }
 
 export ISO_VERSION SOURCE_DATE_EPOCH
@@ -82,4 +88,4 @@ prepare_signing_key
 sign_alpine_repository
 add_builder
 build_iso_as_builder
-publish_iso
+publish_release

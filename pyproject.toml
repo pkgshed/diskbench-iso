@@ -15,7 +15,7 @@ dev = [
 testpaths = ["tests"]
 addopts = ["--strict-markers"]
 markers = [
-    "boot: boots the ISO in QEMU, needs --iso",
+    "boot: needs the built ISO from --iso, and most of these tests boot it in QEMU",
     "with_feature(name): needs an ISO with the feature",
     "without_feature(name): needs an ISO without the feature",
 ]

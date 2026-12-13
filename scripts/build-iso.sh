@@ -1,7 +1,8 @@
 #!/bin/sh
-# Builds the local packages and the ISO with the features in the
-# arguments, as an unprivileged user in the build container that build.sh
-# has set up. It works in /work only, and leaves the ISO in the ISO
+# Builds the local packages, the licences folder, the ISO with the
+# features in the arguments, and the release archive, as an unprivileged
+# user in the build container that build.sh has set up. It works in
+# /work only, and leaves the ISO and the release archive in the ISO
 # directory there.
 
 # shellcheck shell=busybox
@@ -32,6 +33,20 @@ build_local_packages() {
 	done
 }
 
+# The licences folder lists every package of the build: those that the
+# lock files of the selected features pin, and the local packages.
+collect_licences() {
+	locked_packages | while read -r _repository name version _sha256; do
+		echo "$apk_cache/$name-$version.apk"
+	done >/work/packages.list
+	for package in "$local_repository/packages/$ARCH"/*.apk; do
+		echo "$package"
+	done >>/work/packages.list
+	# shellcheck disable=SC2046 # Each line is the path of one package.
+	sh "$src/scripts/licenses.sh" "$licenses_dir" /usr/share/spdx/text "$src" \
+		$(cat /work/packages.list)
+}
+
 # mkimage.sh loads the profiles next to it, so the aports scripts and the
 # files of the mkimage directory go into one directory.
 prepare_mkimage() {
@@ -44,26 +59,51 @@ prepare_mkimage() {
 
 # mkimage.sh reads the apkovl script of the profile from the working
 # directory, so it runs in its own. The profile and the apkovl script
-# read the world, the overlays, and the features from the DISKBENCH
-# variables.
+# read the world, the overlays, the features, and the licences folder
+# from the DISKBENCH variables.
 run_mkimage() {
 	compose_world /work/world
-	cd /work/mkimage
-	DISKBENCH_WORLD=/work/world \
-		DISKBENCH_OVERLAYS="$overlay_dirs" \
-		DISKBENCH_FEATURES="$features" \
-		DISKBENCH_FEATURES_DIR="$features_dir" \
-		sh ./mkimage.sh \
-		--tag "$ISO_VERSION" \
-		--arch "$ARCH" \
-		--profile diskbench \
-		--workdir /work/mkimage-work \
-		--outdir "$iso_dir" \
-		--repository "$alpine_repository" \
-		--repository "$local_repository/packages"
+	(
+		cd /work/mkimage
+		DISKBENCH_WORLD=/work/world \
+			DISKBENCH_OVERLAYS="$overlay_dirs" \
+			DISKBENCH_FEATURES="$features" \
+			DISKBENCH_FEATURES_DIR="$features_dir" \
+			DISKBENCH_LICENSES="$licenses_dir" \
+			sh ./mkimage.sh \
+			--tag "$ISO_VERSION" \
+			--arch "$ARCH" \
+			--profile diskbench \
+			--workdir /work/mkimage-work \
+			--outdir "$iso_dir" \
+			--repository "$alpine_repository" \
+			--repository "$local_repository/packages"
+	)
+}
+
+# Packs the ISO and the licences folder into the release archive. Its
+# bytes depend on their content only: the entries are sorted, all with
+# the time of the commit and fixed modes, and without the extra
+# attributes of the build host. zip stores them, because the ISO is
+# compressed already.
+pack_release_archive() {
+	staging="/work/release/$release_name"
+	mkdir -p "$staging"
+	cp "$iso_dir/$iso" "$staging/$iso"
+	cp -R "$licenses_dir" "$staging/licenses"
+	find "$staging" -type d -exec chmod 755 {} +
+	find "$staging" -type f -exec chmod 644 {} +
+	find "$staging" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+	(
+		cd /work/release
+		find "$release_name" -type f | LC_ALL=C sort >/work/release.list
+		TZ=UTC zip -q -X -0 -D -@ "$iso_dir/$release_archive" </work/release.list
+	)
 }
 
 select_features "$@"
 build_local_packages
+collect_licences
 prepare_mkimage
 run_mkimage
+pack_release_archive

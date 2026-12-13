@@ -28,13 +28,19 @@ aports_files="scripts/mkimage.sh scripts/mkimg.base.sh"
 
 # The working directories of the build, inside the container: the
 # repository of the locked Alpine packages, the repository that abuild
-# builds the local packages into, the copy of the signing key, and the
-# directory that mkimage.sh writes the ISO to.
+# builds the local packages into, the copy of the signing key, the
+# directory that mkimage.sh writes the ISO to, and the licences folder.
 alpine_repository=/work/repository/alpine
 local_repository=/work/repository
 work_key="/work/keys/$SIGNING_KEY_NAME"
 iso_dir=/work/iso
-iso="diskbench-live-${ISO_VERSION:-}-$ARCH.iso"
+licenses_dir=/work/licenses
+
+# The ISO and its release archive, a zip that holds the ISO and the
+# licences folder below a directory of the same name.
+release_name="diskbench-live-${ISO_VERSION:-}-$ARCH"
+iso="$release_name.iso"
+release_archive="$release_name.zip"
 
 # The files of the build, as select_features sets them: those of the base
 # ISO, followed by those of each selected feature.

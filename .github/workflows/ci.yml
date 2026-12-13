@@ -80,13 +80,15 @@ jobs:
       - name: Build the ISO
         run: just build
 
-      - name: Upload the ISO
+      # The release archive holds the ISO and its licences folder, so the
+      # boot test takes the ISO from it, as a user of a release does.
+      - name: Upload the release archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: iso
+          name: release-archive
           path: |
-            build/out/*.iso
-            build/out/*.iso.sha256
+            build/out/*.zip
+            build/out/*.zip.sha256
           if-no-files-found: error
           # The ISO holds compressed files already.
           compression-level: 0
@@ -103,15 +105,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Download the ISO
+      - name: Download the release archive
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: iso
+          name: release-archive
           path: build/out
 
-      - name: Check the ISO against its checksum
+      # The tests boot the ISO from build/out, where a build leaves it, and
+      # check the release archive next to it.
+      - name: Take the ISO from the release archive
         working-directory: build/out
-        run: sha256sum --check ./*.iso.sha256
+        run: |
+          sha256sum --check ./*.zip.sha256
+          unzip -q -j ./*.zip '*/*.iso'
 
       # QEMU and the UEFI firmware come from Ubuntu. They run the tests and
       # do not go into the ISO.

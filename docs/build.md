@@ -8,7 +8,7 @@ The build assembles the ISO with `mkimage.sh`, the image builder of Alpine, from
 
 1. `just lock` resolves every package of the build against the release branch of Alpine, downloads the packages, and pins each by SHA-256: those of the base ISO in `alpine.lock`, and those that each feature adds in the `alpine.lock` of the feature.
 2. `just fetch` downloads what the lock files of the base ISO and of the selected features pin, and what the APKBUILDs pin, into `build/cache`, and checks each file against its checksum.
-3. `just build` builds the ISO with the selected features from the cache, without network access, into `build/out`.
+3. `just build` builds the ISO with the selected features from the cache, without network access, and the release archive, a zip that holds the ISO and its `licenses` folder, into `build/out`.
 
 The repository holds the following files:
 
@@ -73,7 +73,9 @@ To build the ISO, follow these steps:
    just build
    ```
 
-   The build downloads the inputs first, unless the cache holds them already. It prints the name and the SHA-256 of the ISO, and writes both to `build/out`.
+   The build downloads the inputs first, unless the cache holds them already. It writes the ISO and the release archive to `build/out`, each with a checksum file, and prints their names and SHA-256.
+
+   The release archive holds a directory named after the ISO, with the ISO and the `licenses` folder in it. The `licenses` folder lies at the root of the boot medium as well. It lists every package of the build with its licence, its upstream project, and the commit of the aports repository of Alpine that built it, and holds the standard texts of the licences and the licence files that packages carry. Its `README.txt` names what it lacks: the copyright notices that only the sources of the projects hold.
 
 To print the path of the ISO of the current commit, run `just iso-path`.
 
@@ -123,7 +125,7 @@ The ISO depends on the following inputs only:
 - The inputs in the cache, which must match the lock files and the APKBUILDs.
 - The signing key.
 
-With the same four inputs, the build writes the same ISO, byte for byte. To check this, run `just build` twice, or on two computers, and compare the SHA-256 that it prints. Commit your changes first: the version of an ISO with uncommitted changes ends with `-dirty`, and changes the content without changing the commit.
+With the same four inputs, the build writes the same ISO and the same release archive, byte for byte. To check this, run `just build` twice, or on two computers, and compare the SHA-256 that it prints. Commit your changes first: the version of an ISO with uncommitted changes ends with `-dirty`, and changes the content without changing the commit.
 
 A build with another signing key differs only in the public key and the signatures that the ISO holds.
 
@@ -194,9 +196,9 @@ To build from a new release of Alpine, follow these steps:
 
 GitHub Actions run the following workflows:
 
-- **CI** runs for every push to `main` and every pull request. It runs `just check`, builds the base ISO, without features, and boots it with each firmware from each medium. The ISO of each run is an artifact of the run.
+- **CI** runs for every push to `main` and every pull request. It runs `just check`, builds the base ISO, without features, and boots it with each firmware from each medium. The release archive of each run is an artifact of the run, and the boot tests take the ISO from it.
 - **Lock** runs every Monday, and fails when the newest packages of the branch differ from the lock files. It compares versions only, and downloads no package.
-- **Release** runs for each version tag. It runs the CI workflow, signs the ISO and its checksum with cosign, and publishes them as a GitHub release.
+- **Release** runs for each version tag. It runs the CI workflow, signs the release archive and its checksum with cosign, and publishes them as a GitHub release.
 
 A release must be reproducible, so it needs the signing key of the repository. To give it to the workflows, store the key as the `APK_SIGNING_KEY` secret of the repository:
 
@@ -217,22 +219,22 @@ Replace `VERSION` with the version, such as `1.0.0`. A tag such as `v1.0.0-rc.1`
 
 ## Verify a release
 
-Each ISO of a release, and its checksum file, has a signature next to it: a file with the same name and the ending `.sigstore.json`. The signature proves that the release workflow of this repository built the file for the tag. To verify an ISO, you need [cosign](https://github.com/sigstore/cosign) 3 or later.
+The release archive of a release, and its checksum file, each have a signature next to them: a file with the same name and the ending `.sigstore.json`. The signature proves that the release workflow of this repository built the file for the tag. To verify a release archive, you need [cosign](https://github.com/sigstore/cosign) 3 or later.
 
-1. Download the ISO and its signature into one directory.
+1. Download the release archive and its signature into one directory.
 2. In that directory, run the following command:
 
    ```sh
    cosign verify-blob \
      --certificate-identity "https://github.com/pkgshed/diskbench-iso/.github/workflows/release.yml@refs/tags/TAG" \
      --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-     --bundle ISO.sigstore.json \
-     ISO
+     --bundle ARCHIVE.sigstore.json \
+     ARCHIVE
    ```
 
    Replace the following:
 
    - `TAG`: the tag of the release, such as `v1.0.0`.
-   - `ISO`: the file name of the ISO, such as `diskbench-live-1.0.0-x86_64.iso`.
+   - `ARCHIVE`: the file name of the release archive, such as `diskbench-live-1.0.0-x86_64.zip`.
 
    When the release workflow signed exactly this file for exactly this tag, cosign prints `Verified OK`.

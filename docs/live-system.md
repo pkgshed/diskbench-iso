@@ -231,6 +231,15 @@ Replace `PARTITION` with the partition of the USB stick, such as `sdc1`.
 
 To look at the runs, open the archives in the viewer of diskbench on your own computer; see [The report](https://github.com/pkgshed/diskbench/blob/main/docs/report.md).
 
+## Read the licences
+
+The boot medium holds the `licenses` folder of the ISO. It lists every package of the live system with its licence and upstream project, and holds the texts of the licences:
+
+```sh
+less /media/*/licenses/README.txt
+less /media/*/licenses/PACKAGES.txt
+```
+
 ## Shut down
 
 To shut the live system down, run the following command:

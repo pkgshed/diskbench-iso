@@ -32,18 +32,19 @@ The build offers the following:
 
 To benchmark a disk with a released image, follow these steps:
 
-1. Download the ISO and its checksum from the [releases page](https://github.com/pkgshed/diskbench-iso/releases), and check the download:
+1. Download the release archive and its checksum from the [releases page](https://github.com/pkgshed/diskbench-iso/releases), check the download, and unpack it:
 
    ```sh
-   sha256sum --check diskbench-live-VERSION-x86_64.iso.sha256
+   sha256sum --check diskbench-live-VERSION-x86_64.zip.sha256
+   unzip diskbench-live-VERSION-x86_64.zip
    ```
 
-   Replace `VERSION` with the version of the release, such as `1.0.0`. To check the signature as well, see [Verify a release](docs/build.md#verify-a-release).
+   Replace `VERSION` with the version of the release, such as `1.0.0`. The archive holds the ISO and the `licenses` folder, which lists the software of the ISO with its licences. To check the signature as well, see [Verify a release](docs/build.md#verify-a-release).
 
 2. Write the image to a USB stick, which loses all its data:
 
    ```sh
-   sudo dd if=diskbench-live-VERSION-x86_64.iso of=/dev/DEVICE bs=4M conv=fsync status=progress
+   sudo dd if=diskbench-live-VERSION-x86_64/diskbench-live-VERSION-x86_64.iso of=/dev/DEVICE bs=4M conv=fsync status=progress
    ```
 
    Replace `DEVICE` with the device of the USB stick, such as `sdb`. `lsblk` lists the devices.
@@ -72,3 +73,5 @@ The following guides describe `diskbench-iso` in detail:
 ## Licence
 
 For the licence of `diskbench-iso`, see [LICENSE](LICENSE). The ISO holds packages of Alpine Linux, each under its own licence, diskbench under the MIT No Attribution licence, and the large wordlist of the EFF under the Creative Commons Attribution 3.0 United States licence. An optional feature can add software under other licences; see the `README.md` of each feature.
+
+The build lists every package of the ISO with its licence in a `licenses` folder, together with the standard texts of the licences and the licence files that packages carry. The folder lies at the root of the boot medium and next to the ISO in the release archive. Its `README.txt` describes what it holds, and what it lacks.

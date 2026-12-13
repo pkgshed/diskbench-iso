@@ -6,7 +6,7 @@
 # verify its archives with cosign, as docs/verify.md of diskbench shows.
 pkgname=diskbench
 pkgver=0.2.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Automated fio benchmarks with predefined profiles and interactive storage performance reports"
 url="https://github.com/pkgshed/diskbench"
 arch="x86_64 aarch64"
@@ -28,9 +28,13 @@ unpack() {
 	tar -xzf "$srcdir/diskbench-$pkgver-$CARCH.tar.gz" -C "$builddir"
 }
 
+# diskbench holds Go modules and the packages of its viewer page, whose
+# licences it prints itself. The build container runs on the target
+# architecture, so the binary runs here.
 package() {
 	install -Dm755 "$builddir"/diskbench "$pkgdir"/usr/bin/diskbench
 	install -Dm644 "$builddir"/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+	"$builddir"/diskbench licences >"$pkgdir"/usr/share/licenses/$pkgname/third-party.txt
 }
 
 sha512sums="

@@ -63,3 +63,16 @@ profile_diskbench() {
 		fi
 	done
 }
+
+# The licences folder that build-iso.sh writes goes to the root of the
+# boot medium, where the live system finds it below /media. mkimage.sh
+# runs each section_NAME function, and merges the files of each section
+# into the image. The checksum of the folder names the section.
+section_licenses() {
+	[ -n "${DISKBENCH_LICENSES:-}" ] || return 0
+	build_section licenses "$(cd "$DISKBENCH_LICENSES" && find . -type f -exec sha256sum {} + | sort | checksum)"
+}
+
+build_licenses() {
+	cp -R "$DISKBENCH_LICENSES" "$DESTDIR/licenses"
+}

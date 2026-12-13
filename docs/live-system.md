@@ -240,6 +240,8 @@ less /media/*/licenses/README.txt
 less /media/*/licenses/PACKAGES.txt
 ```
 
+For firmware, `sources/linux-firmware/WHENCE` in the folder names the licence of each firmware file.
+
 ## Shut down
 
 To shut the live system down, run the following command:

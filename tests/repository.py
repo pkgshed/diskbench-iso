@@ -66,6 +66,13 @@ class LockedAportsFile:
 
 
 @dataclass(frozen=True)
+class LockedFirmwareLicence:
+    tag: str
+    path: str
+    sha256: str
+
+
+@dataclass(frozen=True)
 class LockedPackage:
     arch: str
     repository: str
@@ -78,6 +85,7 @@ class LockedPackage:
 class Lock:
     branch: str
     aports_files: tuple[LockedAportsFile, ...]
+    firmware_licences: tuple[LockedFirmwareLicence, ...]
     packages: tuple[LockedPackage, ...]
 
 
@@ -85,6 +93,7 @@ def read_lock(path: Path = ROOT / "alpine.lock") -> Lock:
     """Parses the records of alpine.lock, as scripts/lock.sh writes them."""
     branches: list[str] = []
     aports_files: list[LockedAportsFile] = []
+    firmware_licences: list[LockedFirmwareLicence] = []
     packages: list[LockedPackage] = []
 
     for number, line in enumerate(path.read_text().splitlines(), start=1):
@@ -95,6 +104,8 @@ def read_lock(path: Path = ROOT / "alpine.lock") -> Lock:
                 branches.append(branch)
             case ["aports", commit, file_path, sha256]:
                 aports_files.append(LockedAportsFile(commit, file_path, sha256))
+            case ["firmware-licence", tag, file_path, sha256]:
+                firmware_licences.append(LockedFirmwareLicence(tag, file_path, sha256))
             case ["package", arch, repository, name, version, sha256]:
                 packages.append(LockedPackage(arch, repository, name, version, sha256))
             case _:
@@ -102,4 +113,4 @@ def read_lock(path: Path = ROOT / "alpine.lock") -> Lock:
 
     if len(branches) != 1:
         raise ValueError(f"parse {path.name}: want one alpine record, found {len(branches)}")
-    return Lock(branches[0], tuple(aports_files), tuple(packages))
+    return Lock(branches[0], tuple(aports_files), tuple(firmware_licences), tuple(packages))

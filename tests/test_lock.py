@@ -90,10 +90,27 @@ def test_lock_pins_each_package_once(lock: Lock) -> None:
 
 def test_lock_pins_every_file_by_sha256(lock: Lock) -> None:
     checksums = [file.sha256 for file in lock.aports_files]
+    checksums += [file.sha256 for file in lock.firmware_licences]
     checksums += [package.sha256 for package in lock.packages]
     checksums += [package.sha256 for name in FEATURES for package in feature_lock(name).packages]
     malformed = [checksum for checksum in checksums if not SHA256.fullmatch(checksum)]
     assert not malformed
+
+
+def test_lock_pins_the_firmware_licences_of_the_locked_firmware(lock: Lock) -> None:
+    firmware_versions = {
+        package.version.rsplit("-r", 1)[0]
+        for package in lock.packages
+        if re.fullmatch(r"linux-firmware(-.+)?", package.name)
+    }
+    tags = {file.tag for file in lock.firmware_licences}
+    assert tags == firmware_versions, "run just lock"
+
+
+def test_lock_pins_the_licence_index_of_the_firmware(lock: Lock) -> None:
+    paths = {file.path for file in lock.firmware_licences}
+    assert "WHENCE" in paths, "WHENCE names the licence of each firmware file"
+    assert any(path.startswith("LICENSES/") for path in paths), "run just lock"
 
 
 @pytest.mark.parametrize("feature", FEATURES)

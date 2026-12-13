@@ -33,9 +33,26 @@ build_local_packages() {
 	done
 }
 
+# Copies the licence files of linux-firmware that alpine.lock pins from
+# the cache into the sources folder, below the origin of the firmware
+# packages. Each must match its checksum in the lock.
+prepare_firmware_licences() {
+	lock_records firmware-licence | while read -r tag path sha256; do
+		cached="$firmware_licences_cache/$tag/$path"
+		has_sha256 "$cached" "$sha256" ||
+			die "verify $cached: missing or other than in alpine.lock, run just fetch"
+		target="$sources_dir/linux-firmware/$path"
+		mkdir -p "${target%/*}"
+		cp "$cached" "$target"
+	done
+}
+
 # The licences folder lists every package of the build: those that the
-# lock files of the selected features pin, and the local packages.
+# lock files of the selected features pin, and the local packages. The
+# licence files from the sources of projects come with it.
 collect_licences() {
+	mkdir -p "$sources_dir"
+	prepare_firmware_licences
 	locked_packages | while read -r _repository name version _sha256; do
 		echo "$apk_cache/$name-$version.apk"
 	done >/work/packages.list
@@ -43,7 +60,7 @@ collect_licences() {
 		echo "$package"
 	done >>/work/packages.list
 	# shellcheck disable=SC2046 # Each line is the path of one package.
-	sh "$src/scripts/licenses.sh" "$licenses_dir" /usr/share/spdx/text "$src" \
+	sh "$src/scripts/licenses.sh" "$licenses_dir" /usr/share/spdx/text "$src" "$sources_dir" \
 		$(cat /work/packages.list)
 }
 

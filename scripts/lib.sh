@@ -21,6 +21,7 @@ features_dir="$src/features"
 apk_cache="$cache/apk/$ARCH"
 aports_cache="$cache/aports/$APORTS_COMMIT"
 distfiles="$cache/distfiles"
+firmware_licences_cache="$cache/firmware-licences"
 
 # The scripts of the aports repository that the build runs. mkimage.sh
 # loads every mkimg.*.sh next to it as a profile.
@@ -29,12 +30,14 @@ aports_files="scripts/mkimage.sh scripts/mkimg.base.sh"
 # The working directories of the build, inside the container: the
 # repository of the locked Alpine packages, the repository that abuild
 # builds the local packages into, the copy of the signing key, the
-# directory that mkimage.sh writes the ISO to, and the licences folder.
+# directory that mkimage.sh writes the ISO to, the licences folder, and
+# the licence files from the sources of projects, by origin.
 alpine_repository=/work/repository/alpine
 local_repository=/work/repository
 work_key="/work/keys/$SIGNING_KEY_NAME"
 iso_dir=/work/iso
 licenses_dir=/work/licenses
+sources_dir=/work/sources
 
 # The ISO and its release archive, a zip that holds the ISO and the
 # licences folder below a directory of the same name.
@@ -74,6 +77,28 @@ alpine_package_url() {
 
 aports_url() {
 	echo "$APORTS_MIRROR/$APORTS_COMMIT/$1"
+}
+
+# Clones the tag in the first argument of linux-firmware into the
+# directory in the second, without the content of its files. git warns
+# that the tag is not a commit: the tag is annotated, and points to one.
+clone_firmware_tag() {
+	tag=$1 directory=$2
+	git clone --quiet --depth 1 --filter=blob:none --no-checkout --branch "$tag" \
+		"$LINUX_FIRMWARE_REPOSITORY" "$directory"
+}
+
+# Checks out the files whose paths the file in the second argument names
+# into the clone in the first. git downloads the content of these files
+# only. sparse-checkout reads each path as a pattern, so a path must hold
+# no pattern character, which would match other files.
+check_out_firmware_files() {
+	directory=$1 paths=$2
+	if grep -q -v -E '^[A-Za-z0-9._/+-]+$' "$paths"; then
+		die "check out $paths: a path holds a pattern character"
+	fi
+	sed 's|^|/|' "$paths" | git -C "$directory" sparse-checkout set --no-cone --stdin
+	git -C "$directory" checkout --quiet
 }
 
 # Prints the names of the features that the features directory defines.

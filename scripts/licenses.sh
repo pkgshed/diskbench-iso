@@ -1,29 +1,31 @@
 #!/bin/sh
 # Writes the licences folder of the ISO: the list of the packages of the
 # build with their licences, the standard text of each licence that the
-# list names, the licence files that packages carry themselves, and the
-# licence of diskbench-iso. build-iso.sh runs it in the build container
-# for the packages of the build, and the tests run it on packages of
-# their own.
+# list names, the licence files that packages carry themselves, the
+# licence files from the sources of projects, and the licence of
+# diskbench-iso. build-iso.sh runs it in the build container for the
+# packages of the build, and the tests run it on packages of their own.
 #
-# Usage: licenses.sh DESTINATION SPDX_DIR PROJECT_DIR PACKAGE...
+# Usage: licenses.sh DESTINATION SPDX_DIR PROJECT_DIR SOURCES_DIR PACKAGE...
 #
 # SPDX_DIR holds the standard texts, one file named ID.txt for each SPDX
 # identifier. PROJECT_DIR holds the LICENSE and the AUTHORS of
-# diskbench-iso. Each PACKAGE is an apk file, which GNU tar reads: the
-# gzip streams of an apk file follow one another, and --ignore-zeros
-# reads past the end of each.
+# diskbench-iso. SOURCES_DIR holds a folder of licence files for each
+# origin, the source package of Alpine, that the build took them from.
+# Each PACKAGE is an apk file, which GNU tar reads: the gzip streams of an
+# apk file follow one another, and --ignore-zeros reads past the end of
+# each.
 
 # shellcheck shell=busybox
 set -eu
 
-usage="usage: licenses.sh DESTINATION SPDX_DIR PROJECT_DIR PACKAGE..."
-if [ $# -lt 4 ]; then
+usage="usage: licenses.sh DESTINATION SPDX_DIR PROJECT_DIR SOURCES_DIR PACKAGE..."
+if [ $# -lt 5 ]; then
 	echo "$usage" >&2
 	exit 1
 fi
-destination=$1 spdx_dir=$2 project_dir=$3
-shift 3
+destination=$1 spdx_dir=$2 project_dir=$3 sources_dir=$4
+shift 4
 
 # The order of the list and of its texts must not depend on the locale.
 export LC_ALL=C
@@ -82,6 +84,7 @@ add_package() {
 	name=$(package_info "$unpacked" pkgname)
 	version=$(package_info "$unpacked" pkgver)
 	licence=$(package_info "$unpacked" license)
+	origin=$(package_info "$unpacked" origin)
 
 	texts="" others=""
 	for id in $(licence_names "$licence"); do
@@ -95,6 +98,9 @@ add_package() {
 	while read -r path; do
 		texts="$texts $path"
 	done <"$unpacked/licence-texts"
+	if [ -n "$origin" ] && [ -d "$sources_dir/$origin" ]; then
+		texts="$texts sources/$origin/"
+	fi
 	if [ -z "$texts" ]; then
 		texts=" none"
 	fi
@@ -107,7 +113,7 @@ add_package() {
 			field "not SPDX" "${others# }"
 		fi
 		field upstream "$(package_info "$unpacked" url)"
-		field origin "$(package_info "$unpacked" origin)"
+		field origin "$origin"
 		commit=$(package_info "$unpacked" commit)
 		if [ -n "$commit" ]; then
 			field aports "$commit"
@@ -142,6 +148,12 @@ write_readme() {
 		    licences of the Go modules and the viewer packages that diskbench
 		    holds.
 
+		sources/
+		    Licence files from the sources of projects, in a folder for each
+		    origin. The firmware packages of linux-firmware point to
+		    sources/linux-firmware/: its WHENCE file names the licence of each
+		    firmware file, and its LICENSES folder holds the texts.
+
 		diskbench-iso/
 		    The licence of diskbench-iso, which builds the ISO and adds the
 		    scripts and the configuration of the live system.
@@ -151,9 +163,8 @@ write_readme() {
 		Many licences, such as MIT, BSD, and ISC, require the copyright
 		notices of each project, which only the sources of the projects
 		hold. The upstream links of PACKAGES.txt lead to them. The same holds
-		for the firmware of linux-firmware, whose packages name their
-		licence custom, and for libraries that programs compile in, such as
-		the Rust crates of cyme and dysk.
+		for libraries that programs compile in, such as the Rust crates of
+		cyme and dysk.
 	EOF
 }
 
@@ -168,6 +179,11 @@ write_package_list() {
 	} >"$destination/PACKAGES.txt"
 }
 
+copy_source_licences() {
+	mkdir -p "$destination/sources"
+	cp -R "$sources_dir/." "$destination/sources/"
+}
+
 copy_project_licence() {
 	mkdir -p "$destination/diskbench-iso"
 	cp "$project_dir/LICENSE" "$project_dir/AUTHORS" "$destination/diskbench-iso/"
@@ -179,4 +195,5 @@ for package in "$@"; do
 done
 write_package_list
 write_readme
+copy_source_licences
 copy_project_licence

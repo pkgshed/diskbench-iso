@@ -1,11 +1,14 @@
 """Checks the licences folder that scripts/licenses.sh writes, on apk
 files that the tests build: the package list, the standard texts, the
-licence files that packages carry, and the licence of diskbench-iso.
+licence files that packages carry, the licence files from sources, and
+the licence of diskbench-iso.
 """
 
+import dataclasses
 import io
 import subprocess
 import tarfile
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -33,9 +36,25 @@ def write_apk(path: Path, info: dict[str, str], files: dict[str, bytes] | None =
     return path
 
 
-def write_licences(destination: Path, spdx_dir: Path, project_dir: Path, packages: list[Path]):
+@dataclass(frozen=True)
+class Inputs:
+    spdx_dir: Path
+    project_dir: Path
+    sources_dir: Path
+    packages: list[Path]
+
+
+def write_licences(destination: Path, inputs: Inputs) -> None:
     subprocess.run(
-        ["sh", str(SCRIPT), str(destination), str(spdx_dir), str(project_dir), *map(str, packages)],
+        [
+            "sh",
+            str(SCRIPT),
+            str(destination),
+            str(inputs.spdx_dir),
+            str(inputs.project_dir),
+            str(inputs.sources_dir),
+            *map(str, inputs.packages),
+        ],
         check=True,
         capture_output=True,
         text=True,
@@ -58,7 +77,7 @@ def entries(package_list: str) -> dict[str, list[str]]:
 
 
 @pytest.fixture
-def inputs(tmp_path: Path) -> tuple[Path, Path, list[Path]]:
+def inputs(tmp_path: Path) -> Inputs:
     spdx_dir = tmp_path / "spdx"
     spdx_dir.mkdir()
     (spdx_dir / "GPL-2.0-only.txt").write_text("GNU GENERAL PUBLIC LICENSE\n")
@@ -68,6 +87,11 @@ def inputs(tmp_path: Path) -> tuple[Path, Path, list[Path]]:
     project_dir.mkdir()
     (project_dir / "LICENSE").write_text("MIT No Attribution\n")
     (project_dir / "AUTHORS").write_text("The diskbench-iso Authors\n")
+
+    sources_dir = tmp_path / "sources"
+    (sources_dir / "linux-firmware/LICENSES").mkdir(parents=True)
+    (sources_dir / "linux-firmware/WHENCE").write_text("File: x\nLicense: Redistributable.\n")
+    (sources_dir / "linux-firmware/LICENSES/LICENCE.x").write_text("Firmware licence\n")
 
     apks = tmp_path / "apks"
     apks.mkdir()
@@ -98,6 +122,17 @@ def inputs(tmp_path: Path) -> tuple[Path, Path, list[Path]]:
             },
         ),
         write_apk(
+            apks / "linux-firmware-x.apk",
+            {
+                "pkgname": "linux-firmware-x",
+                "pkgver": "20261124-r0",
+                "license": "custom",
+                "origin": "linux-firmware",
+            }
+            | common,
+            {"lib/firmware/x": b"\x00"},
+        ),
+        write_apk(
             apks / "multi.apk",
             {
                 "pkgname": "multi",
@@ -122,15 +157,14 @@ def inputs(tmp_path: Path) -> tuple[Path, Path, list[Path]]:
             },
         ),
     ]
-    return spdx_dir, project_dir, packages
+    return Inputs(spdx_dir, project_dir, sources_dir, packages)
 
 
-def test_package_list_names_each_package_with_its_texts(tmp_path: Path, inputs) -> None:
-    spdx_dir, project_dir, packages = inputs
-    write_licences(tmp_path / "out", spdx_dir, project_dir, packages)
+def test_package_list_names_each_package_with_its_texts(tmp_path: Path, inputs: Inputs) -> None:
+    write_licences(tmp_path / "out", inputs)
 
     listed = entries((tmp_path / "out/PACKAGES.txt").read_text())
-    assert list(listed) == ["busybox", "intel-ucode", "local", "multi", "zlib"]
+    assert list(listed) == ["busybox", "intel-ucode", "linux-firmware-x", "local", "multi", "zlib"]
     assert listed["busybox"] == [
         "busybox 1.38.0-r9",
         "  licence   GPL-2.0-only",
@@ -141,9 +175,10 @@ def test_package_list_names_each_package_with_its_texts(tmp_path: Path, inputs) 
     ]
 
 
-def test_package_list_points_to_the_licence_files_of_a_package(tmp_path: Path, inputs) -> None:
-    spdx_dir, project_dir, packages = inputs
-    write_licences(tmp_path / "out", spdx_dir, project_dir, packages)
+def test_package_list_points_to_the_licence_files_of_a_package(
+    tmp_path: Path, inputs: Inputs
+) -> None:
+    write_licences(tmp_path / "out", inputs)
 
     listed = entries((tmp_path / "out/PACKAGES.txt").read_text())
     assert "  texts     packages/intel-ucode/LICENSE" in listed["intel-ucode"]
@@ -151,36 +186,46 @@ def test_package_list_points_to_the_licence_files_of_a_package(tmp_path: Path, i
     assert (tmp_path / "out/packages/intel-ucode/LICENSE").read_bytes() == b"Intel licence\n"
 
 
-def test_package_list_names_each_identifier_once(tmp_path: Path, inputs) -> None:
-    spdx_dir, project_dir, packages = inputs
-    write_licences(tmp_path / "out", spdx_dir, project_dir, packages)
+def test_package_list_points_to_the_licence_files_from_its_source(
+    tmp_path: Path, inputs: Inputs
+) -> None:
+    write_licences(tmp_path / "out", inputs)
+
+    listed = entries((tmp_path / "out/PACKAGES.txt").read_text())
+    assert "  texts     sources/linux-firmware/" in listed["linux-firmware-x"]
+    assert "  texts     none" in listed["zlib"], "zlib has no licence files from its source"
+
+
+def test_package_list_names_each_identifier_once(tmp_path: Path, inputs: Inputs) -> None:
+    write_licences(tmp_path / "out", inputs)
 
     listed = entries((tmp_path / "out/PACKAGES.txt").read_text())
     assert "  texts     spdx/GPL-2.0-only.txt spdx/MIT.txt" in listed["multi"]
 
 
-def test_package_list_marks_a_licence_without_a_standard_text(tmp_path: Path, inputs) -> None:
-    spdx_dir, project_dir, packages = inputs
-    write_licences(tmp_path / "out", spdx_dir, project_dir, packages)
+def test_package_list_marks_a_licence_without_a_standard_text(
+    tmp_path: Path, inputs: Inputs
+) -> None:
+    write_licences(tmp_path / "out", inputs)
 
     listed = entries((tmp_path / "out/PACKAGES.txt").read_text())
     assert "  texts     none" in listed["zlib"]
     assert "  not SPDX  Zlib" in listed["zlib"]
 
 
-def test_package_list_leaves_out_the_commit_of_a_local_package(tmp_path: Path, inputs) -> None:
-    spdx_dir, project_dir, packages = inputs
-    write_licences(tmp_path / "out", spdx_dir, project_dir, packages)
+def test_package_list_leaves_out_the_commit_of_a_local_package(
+    tmp_path: Path, inputs: Inputs
+) -> None:
+    write_licences(tmp_path / "out", inputs)
 
     listed = entries((tmp_path / "out/PACKAGES.txt").read_text())
     assert not [line for line in listed["local"] if line.startswith("  aports")]
 
 
 def test_folder_holds_the_used_texts_and_the_licence_of_diskbench_iso(
-    tmp_path: Path, inputs
+    tmp_path: Path, inputs: Inputs
 ) -> None:
-    spdx_dir, project_dir, packages = inputs
-    write_licences(tmp_path / "out", spdx_dir, project_dir, packages)
+    write_licences(tmp_path / "out", inputs)
 
     files = tree(tmp_path / "out")
     assert sorted(files) == [
@@ -189,16 +234,21 @@ def test_folder_holds_the_used_texts_and_the_licence_of_diskbench_iso(
         "diskbench-iso/AUTHORS",
         "diskbench-iso/LICENSE",
         "packages/intel-ucode/LICENSE",
+        "sources/linux-firmware/LICENSES/LICENCE.x",
+        "sources/linux-firmware/WHENCE",
         "spdx/GPL-2.0-only.txt",
         "spdx/MIT.txt",
     ]
     assert files["spdx/MIT.txt"] == b"MIT License\n"
     assert files["diskbench-iso/LICENSE"] == b"MIT No Attribution\n"
+    assert files["sources/linux-firmware/WHENCE"] == b"File: x\nLicense: Redistributable.\n"
 
 
-def test_folder_does_not_depend_on_the_order_of_the_packages(tmp_path: Path, inputs) -> None:
-    spdx_dir, project_dir, packages = inputs
-    write_licences(tmp_path / "first", spdx_dir, project_dir, packages)
-    write_licences(tmp_path / "second", spdx_dir, project_dir, list(reversed(packages)))
+def test_folder_does_not_depend_on_the_order_of_the_packages(
+    tmp_path: Path, inputs: Inputs
+) -> None:
+    reversed_inputs = dataclasses.replace(inputs, packages=list(reversed(inputs.packages)))
+    write_licences(tmp_path / "first", inputs)
+    write_licences(tmp_path / "second", reversed_inputs)
 
     assert tree(tmp_path / "first") == tree(tmp_path / "second")

@@ -6,20 +6,20 @@ This guide is for people who build the diskbench live ISO, change what it holds,
 
 The build assembles the ISO with `mkimage.sh`, the image builder of Alpine, from a profile of its own. Every stage runs in the Alpine container that `build.conf` pins by digest, and sees the repository read-only:
 
-1. `just lock` resolves every package of the build against the release branch of Alpine, downloads the packages, and pins each by SHA-256: those of the base ISO in `alpine.lock`, and those that each feature adds in the `alpine.lock` of the feature.
+1. `just lock` resolves every package of the build against the release branch of Alpine, downloads the packages, and pins each by SHA-256: those of the base ISO in `alpine.lock`, and those that each feature adds in the `alpine.lock` of the feature. It pins the licence files of linux-firmware as well, from the tag of the locked firmware version.
 2. `just fetch` downloads what the lock files of the base ISO and of the selected features pin, and what the APKBUILDs pin, into `build/cache`, and checks each file against its checksum.
 3. `just build` builds the ISO with the selected features from the cache, without network access, and the release archive, a zip that holds the ISO and its `licenses` folder, into `build/out`.
 
 The repository holds the following files:
 
 `build.conf`
-: The pinned inputs that the lock doesn't cover: the Alpine release branch, the build container, the commit of the Alpine scripts, and the tools of the build container.
+: The pinned inputs that the lock doesn't cover: the Alpine release branch, the build container, the commit of the Alpine scripts, the repository of linux-firmware, and the tools of the build container.
 
 `world`
 : The packages of the live system.
 
 `alpine.lock`
-: Every Alpine package of the base ISO, with its version and SHA-256. `just lock` writes it.
+: Every Alpine package of the base ISO, with its version and SHA-256, and the licence files of linux-firmware. `just lock` writes it.
 
 `features/`
 : The optional features, one directory each, such as `zfs`. See [Optional features](../features/README.md).
@@ -75,7 +75,7 @@ To build the ISO, follow these steps:
 
    The build downloads the inputs first, unless the cache holds them already. It writes the ISO and the release archive to `build/out`, each with a checksum file, and prints their names and SHA-256.
 
-   The release archive holds a directory named after the ISO, with the ISO and the `licenses` folder in it. The `licenses` folder lies at the root of the boot medium as well. It lists every package of the build with its licence, its upstream project, and the commit of the aports repository of Alpine that built it, and holds the standard texts of the licences and the licence files that packages carry. Its `README.txt` names what it lacks: the copyright notices that only the sources of the projects hold.
+   The release archive holds a directory named after the ISO, with the ISO and the `licenses` folder in it. The `licenses` folder lies at the root of the boot medium as well. It lists every package of the build with its licence, its upstream project, and the commit of the aports repository of Alpine that built it, and holds the standard texts of the licences, the licence files that packages carry, and the licence files of linux-firmware, which name the licence of each firmware file. Its `README.txt` names what it lacks: the copyright notices that only the sources of the projects hold.
 
 To print the path of the ISO of the current commit, run `just iso-path`.
 

@@ -1,8 +1,9 @@
 """Checks the release archive of the ISO, the zip that releases publish:
 it holds the ISO and the licences folder below a directory of the same
-name, in a form that does not depend on the build host. The boot medium
-of the live system holds the same licences folder, which lists every
-package of the live system.
+name, in a form that does not depend on the build host. The licences
+folder holds the licence files of linux-firmware that alpine.lock pins.
+The boot medium of the live system holds the same licences folder, which
+lists every package of the live system.
 """
 
 import hashlib
@@ -12,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from live_system import LiveSystem
+from repository import read_lock
 
 pytestmark = pytest.mark.boot
 
@@ -74,6 +76,20 @@ def test_release_archive_does_not_depend_on_the_build_host(release_archive: Path
     assert {entry.compress_type for entry in entries} == {zipfile.ZIP_STORED}
     assert len({entry.date_time for entry in entries}) == 1
     assert not [entry.filename for entry in entries if entry.extra]
+
+
+def test_release_archive_holds_the_locked_firmware_licences(
+    release_archive: Path, iso: Path
+) -> None:
+    sources = f"{iso.stem}/licenses/sources/linux-firmware/"
+    with zipfile.ZipFile(release_archive) as archive:
+        archived = {
+            name.removeprefix(sources): hashlib.sha256(archive.read(name)).hexdigest()
+            for name in archive.namelist()
+            if name.startswith(sources)
+        }
+    locked = {file.path: file.sha256 for file in read_lock().firmware_licences}
+    assert archived == locked
 
 
 def test_boot_medium_holds_the_licences_of_the_release_archive(

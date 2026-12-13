@@ -7,6 +7,8 @@
 # apk fetch downloads each package into the cache and checks it against
 # the index that Alpine signed. The lock records the SHA-256 of each file,
 # so every later download, from any mirror, must yield the same bytes.
+# alpine.lock also pins the licence files of linux-firmware, for the
+# licences folder of the ISO.
 #
 # busybox sh ignores set -e inside command substitutions, so every step
 # that can fail writes to a file instead.
@@ -84,6 +86,32 @@ download_packages() {
 	done </work/download
 }
 
+# The licence files of linux-firmware: WHENCE, which names the licence of
+# each firmware file, the LICENSES folder, and the notices next to some
+# firmware. They come from the tag that names the version of the locked
+# package. The partial clone lists the files of the tag without their
+# content.
+firmware_licence_pattern='^LICENSES/|^WHENCE$|(^|/)(LICEN[CS]E|COPYING|COPYRIGHT|NOTICE)[^/]*$'
+
+# Prints the lock records of the licence files of linux-firmware, or
+# nothing when the build holds no linux-firmware.
+lock_firmware_licences() {
+	# The firmware packages share the version of their source package.
+	version=$(awk '$1 ~ /^linux-firmware(-|$)/ { print $2; exit }' "$base_resolved")
+	[ -n "$version" ] || return 0
+	tag=${version%-r*}
+	repository=/work/linux-firmware
+	apk add --quiet git
+	clone_firmware_tag "$tag" "$repository"
+	git -C "$repository" ls-tree -r --name-only HEAD >/work/firmware.files
+	grep -i -E "$firmware_licence_pattern" /work/firmware.files >/work/firmware-licence.files
+	check_out_firmware_files "$repository" /work/firmware-licence.files
+	while read -r path; do
+		sha256=$(sha256_of "$repository/$path")
+		echo "firmware-licence $tag $path $sha256"
+	done </work/firmware-licence.files
+}
+
 # Prints the lock records of the resolved packages in the file in the
 # argument.
 package_records() {
@@ -104,10 +132,12 @@ write_base_lock() {
 		#
 		# alpine BRANCH
 		# aports COMMIT PATH SHA256
+		# firmware-licence TAG PATH SHA256
 		# package ARCH REPOSITORY NAME VERSION SHA256
 	EOF
 	echo "alpine $ALPINE_BRANCH"
 	cat /work/aports.records
+	cat /work/firmware-licence.records
 	package_records "$base_resolved"
 }
 
@@ -133,6 +163,7 @@ load_profiles "$aports_cache/scripts/mkimg.base.sh"
 resolve_features
 check_feature_combination
 download_packages
+lock_firmware_licences >/work/firmware-licence.records
 
 write_base_lock >"$lock_dir/alpine.lock"
 for feature in $(available_features); do

@@ -67,7 +67,7 @@ alpine_package_url() {
 }
 
 aports_url() {
-	echo "https://gitlab.alpinelinux.org/alpine/aports/-/raw/$APORTS_COMMIT/$1"
+	echo "$APORTS_MIRROR/$APORTS_COMMIT/$1"
 }
 
 # Prints the names of the features that the features directory defines.

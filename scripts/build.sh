@@ -1,8 +1,8 @@
 #!/bin/sh
-# Builds the ISO from the cache, without network access. "just build"
-# runs it in the build container after "just fetch", with the cache and
-# the signing key read-only at /cache and /keys, and the output directory
-# at /out.
+# Builds the ISO with the features in the arguments from the cache,
+# without network access. "just build" runs it in the build container
+# after "just fetch", with the cache and the signing key read-only at
+# /cache and /keys, and the output directory at /out.
 #
 # As root, it sets up the container: it checks the cache against the
 # lock, installs the tools of the build from it, and trusts the signing
@@ -10,8 +10,8 @@
 # ISO as an unprivileged user, and this script copies it to /out.
 #
 # SOURCE_DATE_EPOCH, the time of the commit, sets the timestamps in the
-# ISO, and ISO_VERSION names it. With the same commit, cache, and signing
-# key, the build writes the same ISO byte for byte.
+# ISO, and ISO_VERSION names it. With the same commit, features, cache,
+# and signing key, the build writes the same ISO byte for byte.
 
 # shellcheck shell=busybox
 set -eu -o pipefail
@@ -57,8 +57,10 @@ add_builder() {
 	chown -R "$builder:abuild" /work
 }
 
+# select_features has checked the names of the features, so they can go
+# into the command.
 build_iso_as_builder() {
-	HOME="/home/$builder" su -p -s /bin/sh "$builder" -c 'sh /src/scripts/build-iso.sh'
+	HOME="/home/$builder" su -p -s /bin/sh "$builder" -c "sh /src/scripts/build-iso.sh $features"
 }
 
 publish_iso() {
@@ -71,6 +73,7 @@ publish_iso() {
 export ISO_VERSION SOURCE_DATE_EPOCH
 
 check_container_arch
+select_features "$@"
 check_lock_matches_config
 verify_aports_files
 setup_alpine_repository

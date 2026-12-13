@@ -4,8 +4,5 @@
 # The signing key, which never belongs in the repository
 /keys/
 
-# A lock that "just lock" has not finished writing
-/alpine.lock.new
-
 # Python byte code of the tests
 __pycache__/

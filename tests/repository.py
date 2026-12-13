@@ -1,5 +1,6 @@
 """Reads the declarations of the repository: build.conf, the world file,
-the APKBUILDs of the packages directory, and alpine.lock.
+the APKBUILDs of the packages directory, the features, and the lock
+files.
 
 build.conf and the APKBUILDs are shell scripts, so a shell reads them,
 exactly as the build does.
@@ -11,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGES_DIR = ROOT / "packages"
+FEATURES_DIR = ROOT / "features"
 
 
 def shell_variables(script: Path) -> dict[str, str]:
@@ -41,11 +43,19 @@ def local_packages() -> set[str]:
     return {apkbuild.parent.name for apkbuild in PACKAGES_DIR.glob("*/APKBUILD")}
 
 
-def world_packages() -> list[str]:
-    """Returns the packages of the world file, as the build reads them:
-    every word outside a comment."""
-    lines = (ROOT / "world").read_text().splitlines()
+def world_packages(world: Path = ROOT / "world") -> list[str]:
+    """Returns the packages of a world file, as the build reads them:
+    every word outside a comment. A missing file has none."""
+    if not world.exists():
+        return []
+    lines = world.read_text().splitlines()
     return [word for line in lines for word in line.partition("#")[0].split()]
+
+
+def available_features() -> list[str]:
+    """Returns the names of the optional features, as the features
+    directory defines them."""
+    return sorted(path.name for path in FEATURES_DIR.iterdir() if path.is_dir())
 
 
 @dataclass(frozen=True)

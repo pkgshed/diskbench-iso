@@ -1,7 +1,8 @@
 #!/bin/sh
 # Downloads every input of the build into the cache: the aports scripts
-# and the Alpine packages that alpine.lock pins, and the sources that the
-# APKBUILDs of the packages directory pin. "just fetch" runs it in the
+# and the Alpine packages that alpine.lock pins, the packages that the
+# lock files of the features in the arguments pin, and the sources that
+# the APKBUILDs of the packages directory pin. "just fetch" runs it in the
 # build container with network access. A file in the cache that matches
 # its checksum stays, so a second fetch downloads nothing.
 
@@ -55,6 +56,7 @@ fetch_package_sources() {
 }
 
 check_container_arch
+select_features "$@"
 check_lock_matches_config
 fetch_aports_files
 fetch_alpine_packages

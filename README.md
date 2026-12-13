@@ -17,11 +17,12 @@ The live system offers the following:
 - **diskbench ready to run.** diskbench comes with fio and smartmontools, plus the tools to prepare a target: partitioning, filesystems, mdadm, LVM, cryptsetup, nvme-cli, and hdparm. tmux keeps long runs alive when an SSH connection drops.
 - **SSH without a shared secret.** Each boot sets a new random root password, a diceware passphrase of five words, and creates new SSH host keys. The screen and the serial console show both, and nothing else does.
 - **A serial console.** The boot loaders and the kernel write to the first serial port too, for servers without a screen.
+- **Optional features.** Build the ISO yourself with features that the releases leave out, such as OpenZFS to benchmark ZFS pools.
 
 The build offers the following:
 
-- **Declarative.** A world file lists the packages of the live system, an overlay directory holds its configuration, and APKBUILDs package what Alpine lacks.
-- **Pinned.** `alpine.lock` pins every Alpine package by SHA-256, and `build.conf` pins the build container and the image builder of Alpine.
+- **Declarative.** A world file lists the packages of the live system, an overlay directory holds its configuration, APKBUILDs package what Alpine lacks, and each optional feature is a directory of its own.
+- **Pinned.** Lock files pin every Alpine package by SHA-256, and `build.conf` pins the build container and the image builder of Alpine.
 - **Reproducible.** The build runs in a Podman container without network access, from inputs that match their checksums.
 - **Tested by booting.** The tests boot the image in QEMU with each firmware from each medium, log in over SSH, and run a short benchmark.
 
@@ -55,7 +56,7 @@ To benchmark a disk with a released image, follow these steps:
 
 5. Benchmark a disk; see [Use the live system](docs/live-system.md).
 
-To build the image yourself, see [Build the ISO](docs/build.md).
+To build the image yourself, with optional features such as OpenZFS, see [Build the ISO](docs/build.md).
 
 ## Documentation
 
@@ -63,8 +64,9 @@ The following guides describe `diskbench-iso` in detail:
 
 - [Use the live system](docs/live-system.md): boot the image, log in, prepare a target, run diskbench, and copy the run archives off.
 - [Build the ISO](docs/build.md): build and test the image, keep its packages current, and publish a release.
+- [Optional features](features/README.md): what a feature holds, and how to add one.
 - [diskbench](https://github.com/pkgshed/diskbench#documentation): the profiles, options, and reports of diskbench itself.
 
 ## Licence
 
-For the licence of `diskbench-iso`, see [LICENSE](LICENSE). The ISO holds packages of Alpine Linux, each under its own licence, diskbench under the MIT No Attribution licence, and the large wordlist of the EFF under the Creative Commons Attribution 3.0 United States licence.
+For the licence of `diskbench-iso`, see [LICENSE](LICENSE). The ISO holds packages of Alpine Linux, each under its own licence, diskbench under the MIT No Attribution licence, and the large wordlist of the EFF under the Creative Commons Attribution 3.0 United States licence. An optional feature can add software under other licences; see the `README.md` of each feature.

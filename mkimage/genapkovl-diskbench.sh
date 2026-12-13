@@ -5,10 +5,14 @@
 # an empty directory, with the host name as its only argument, and takes
 # HOSTNAME.apkovl.tar.gz from there.
 #
-# The archive holds the overlay directory of the repository and the files
-# that come from the build: the world, the host name, the version of the
-# ISO, and the links that enable the services. The build exports
-# DISKBENCH_OVERLAY, DISKBENCH_WORLD, ISO_VERSION, and SOURCE_DATE_EPOCH.
+# The archive holds the overlay directories of the base and of the
+# selected features, and the files that come from the build: the world,
+# the host name, the version and the features of the ISO, and the links
+# that enable the services. The build exports DISKBENCH_OVERLAYS,
+# DISKBENCH_WORLD, DISKBENCH_FEATURES, ISO_VERSION, and SOURCE_DATE_EPOCH.
+
+# The order of sort and tar must not depend on the locale of the build.
+export LC_ALL=C
 
 hostname="$1"
 if [ -z "$hostname" ]; then
@@ -24,13 +28,20 @@ rc_add() {
 	ln -s "/etc/init.d/$1" "$tmp/etc/runlevels/$2/$1"
 }
 
-cp -R "$DISKBENCH_OVERLAY"/. "$tmp"/
+# The overlays of the features go over the overlay of the base.
+for overlay in $DISKBENCH_OVERLAYS; do
+	cp -R "$overlay"/. "$tmp"/
+done
 
 mkdir -p "$tmp/etc/apk"
 sed -e 's/#.*//' "$DISKBENCH_WORLD" | tr -s ' \t' '\n' | sed '/^$/d' | sort \
 	>"$tmp/etc/apk/world"
 echo "$hostname" >"$tmp/etc/hostname"
 echo "$ISO_VERSION" >"$tmp/etc/diskbench-live-release"
+: >"$tmp/etc/diskbench-live-features"
+for feature in ${DISKBENCH_FEATURES:-}; do
+	echo "$feature" >>"$tmp/etc/diskbench-live-features"
+done
 
 # With an apkovl, the init of the initramfs enables no services itself,
 # except hwclock or swclock, whichever fits the hardware. These are the

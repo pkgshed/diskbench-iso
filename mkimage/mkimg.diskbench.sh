@@ -1,13 +1,14 @@
 # The mkimage profile of the diskbench live ISO. mkimage.sh loads it next
 # to mkimg.base.sh of the aports repository, and the build selects it with
-# --profile diskbench. scripts/lock.sh loads it as well, to pin the
+# --profile diskbench. scripts/resolve.sh loads it as well, to pin the
 # packages that the profile names.
 #
 # The base profile of Alpine boots into a system that runs from RAM and
 # installs its packages from the boot medium. This profile replaces the
 # packages of the boot medium with the world of the live system, and the
 # apkovl with one that sets up the live system. The build exports
-# DISKBENCH_WORLD, the path of the world file.
+# DISKBENCH_WORLD, the path of the world, DISKBENCH_FEATURES, the selected
+# features, and DISKBENCH_FEATURES_DIR, the directory of the features.
 
 # shellcheck shell=busybox
 # shellcheck disable=SC2034 # mkimage.sh reads the variables of the profile.
@@ -52,4 +53,13 @@ profile_diskbench() {
 	# writes the same image. mkimage.sh always sets SOURCE_DATE_EPOCH, and
 	# scripts/lock.sh reads the profile without it.
 	iso_opts="--set_all_file_dates =${SOURCE_DATE_EPOCH:-}"
+
+	# Each selected feature changes the profile with its profile.sh, after
+	# the settings above, see features/README.md.
+	for _feature in ${DISKBENCH_FEATURES:-}; do
+		if [ -f "$DISKBENCH_FEATURES_DIR/$_feature/profile.sh" ]; then
+			# shellcheck disable=SC1090 # The features are part of the repository.
+			. "$DISKBENCH_FEATURES_DIR/$_feature/profile.sh"
+		fi
+	done
 }

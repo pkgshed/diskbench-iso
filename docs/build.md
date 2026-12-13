@@ -1,14 +1,14 @@
 # Build the ISO
 
-This guide is for people who build the diskbench live ISO, change what it holds, or publish a release of it. It shows how the build works, how to build and test the ISO, how to reproduce a build, and how to keep its inputs current. To boot and use the ISO, see [Use the live system](live-system.md).
+This guide is for people who build the diskbench live ISO, change what it holds, or publish a release of it. It shows how the build works, how to build and test the ISO with optional features, how to reproduce a build, and how to keep its inputs current. To boot and use the ISO, see [Use the live system](live-system.md).
 
 ## How the build works
 
 The build assembles the ISO with `mkimage.sh`, the image builder of Alpine, from a profile of its own. Every stage runs in the Alpine container that `build.conf` pins by digest, and sees the repository read-only:
 
-1. `just lock` resolves every package of the build against the release branch of Alpine, downloads the packages, and pins each by SHA-256 in `alpine.lock`.
-2. `just fetch` downloads what `alpine.lock` and the APKBUILDs pin into `build/cache`, and checks each file against its checksum.
-3. `just build` builds the ISO from the cache, without network access, into `build/out`.
+1. `just lock` resolves every package of the build against the release branch of Alpine, downloads the packages, and pins each by SHA-256: those of the base ISO in `alpine.lock`, and those that each feature adds in the `alpine.lock` of the feature.
+2. `just fetch` downloads what the lock files of the base ISO and of the selected features pin, and what the APKBUILDs pin, into `build/cache`, and checks each file against its checksum.
+3. `just build` builds the ISO with the selected features from the cache, without network access, into `build/out`.
 
 The repository holds the following files:
 
@@ -19,7 +19,10 @@ The repository holds the following files:
 : The packages of the live system.
 
 `alpine.lock`
-: Every Alpine package of the build, with its version and SHA-256. `just lock` writes it.
+: Every Alpine package of the base ISO, with its version and SHA-256. `just lock` writes it.
+
+`features/`
+: The optional features, one directory each, such as `zfs`. See [Optional features](../features/README.md).
 
 `overlay/`
 : The files of the live system, as they appear on it: its configuration, the service that sets the root password, and `live-info`.
@@ -74,6 +77,25 @@ To build the ISO, follow these steps:
 
 To print the path of the ISO of the current commit, run `just iso-path`.
 
+## Build with optional features
+
+A feature adds software or files to the base ISO, such as OpenZFS with the `zfs` feature. CI and the releases build the base ISO, without features, so you build an ISO with features yourself. To list the features, run the following command:
+
+```sh
+just list-features
+```
+
+To build and test an ISO with features, set them for each command:
+
+```sh
+just features="zfs" build
+just features="zfs" test
+```
+
+To select several features, separate them with spaces, such as `features="zfs other"`. Each feature adds its name to the version of the ISO, in alphabetical order: the ISO of the version `1.0.0` with the `zfs` feature is `diskbench-live-1.0.0-zfs-x86_64.iso`. The live system lists its features in `/etc/diskbench-live-features`.
+
+Read the `README.md` of a feature before you build with it. For example, CI and the releases leave out OpenZFS because of its licence; see [zfs](../features/zfs/README.md). To add a feature, see [Optional features](../features/README.md).
+
 ## Test the ISO
 
 The tests come in two groups. To run the linters and the tests that need no ISO, such as whether `alpine.lock` pins every declared package, run the following command:
@@ -82,13 +104,13 @@ The tests come in two groups. To run the linters and the tests that need no ISO,
 just check
 ```
 
-To run every test, and boot the ISO of the current commit with BIOS and UEFI, from a CD-ROM and from a USB stick, run the following command:
+To run every test, and boot the ISO of the current commit with BIOS and UEFI, from a CD-ROM and from a USB stick, run the following command. To test an ISO with features, set them as for the build, such as `just features="zfs" test`.
 
 ```sh
 just test
 ```
 
-Each boot setup boots once for all its tests. The tests check that the console shows the SSH login, that the host key and the password work over SSH, that the tools run, and that a short benchmark leaves a run archive that `scp` copies back. With KVM, the tests take about three minutes.
+Each boot setup boots once for all its tests. The tests check that the console shows the SSH login, that the host key and the password work over SSH, that the tools run, and that a short benchmark leaves a run archive that `scp` copies back. The tests of a feature check it when the ISO has the feature, and check that the ISO holds none of it when it doesn't. With KVM, the tests take about three minutes.
 
 `just test` passes its arguments on to pytest. For example, to boot only with BIOS from a CD-ROM, run `just test -k bios-cdrom`. A failed test shows the end of the serial console of its test machine. The disk images and the serial consoles of the test machines stay in `build/pytest` until the next run.
 
@@ -97,10 +119,11 @@ Each boot setup boots once for all its tests. The tests check that the console s
 The ISO depends on the following inputs only:
 
 - The commit. It gives the files of the build, the version of the ISO, and the time of the commit, which sets every timestamp in the ISO.
-- The inputs in the cache, which must match `alpine.lock` and the APKBUILDs.
+- The selected features.
+- The inputs in the cache, which must match the lock files and the APKBUILDs.
 - The signing key.
 
-With the same three inputs, the build writes the same ISO, byte for byte. To check this, run `just build` twice, or on two computers, and compare the SHA-256 that it prints. Commit your changes first: the version of an ISO with uncommitted changes ends with `-dirty`, and changes the content without changing the commit.
+With the same four inputs, the build writes the same ISO, byte for byte. To check this, run `just build` twice, or on two computers, and compare the SHA-256 that it prints. Commit your changes first: the version of an ISO with uncommitted changes ends with `-dirty`, and changes the content without changing the commit.
 
 A build with another signing key differs only in the public key and the signatures that the ISO holds.
 
@@ -108,7 +131,7 @@ A build with another signing key differs only in the public key and the signatur
 
 The world file and the overlay directory declare the live system. The following changes are common:
 
-- **Add a package.** Add its name to `world`, then run `just lock`. `just check` fails until the lock pins the package.
+- **Add a package.** Add its name to `world`, then run `just lock`. `just check` fails until the lock pins the package. To add a package only for those who choose it, add a feature instead; see [Optional features](../features/README.md).
 - **Change a file of the live system.** Edit the file in `overlay`, at the path that it has on the live system.
 - **Enable a service.** Add an `rc_add` line to `mkimage/genapkovl-diskbench.sh`.
 - **Change the length of the root password.** Set `words` in `overlay/etc/conf.d/live-password`.
@@ -117,7 +140,7 @@ After a change, run `just build` and `just test`.
 
 ## Keep the packages current
 
-Alpine replaces packages of a release branch with fixed versions, and removes the old versions from its mirrors. Then the build fails, because a pinned package is gone. The lock workflow compares the lock with the branch every week, and fails when they differ.
+Alpine replaces packages of a release branch with fixed versions, and removes the old versions from its mirrors. Then the build fails, because a pinned package is gone. The lock workflow compares the lock files of the base ISO and of every feature with the branch every week, and fails when they differ.
 
 To pin the newest packages of the branch, follow these steps:
 
@@ -133,9 +156,9 @@ To pin the newest packages of the branch, follow these steps:
    git diff alpine.lock
    ```
 
-3. Run `just build` and `just test`, and commit `alpine.lock`.
+3. Run `just build` and `just test`, and commit the lock files.
 
-To compare the lock with the branch without committing anything, run `just check-lock`. It writes the lock again, and fails when the lock changed.
+To compare the lock files with the branch without committing anything, run `just check-lock`. It writes the lock files again, and fails when one of them changed.
 
 ## Update diskbench
 
@@ -171,8 +194,8 @@ To build from a new release of Alpine, follow these steps:
 
 GitHub Actions run the following workflows:
 
-- **CI** runs for every push to `main` and every pull request. It runs `just check`, builds the ISO, and boots it with each firmware from each medium. The ISO of each run is an artifact of the run.
-- **Lock** runs every Monday, and fails when the newest packages of the branch differ from `alpine.lock`.
+- **CI** runs for every push to `main` and every pull request. It runs `just check`, builds the base ISO, without features, and boots it with each firmware from each medium. The ISO of each run is an artifact of the run.
+- **Lock** runs every Monday, and fails when the newest packages of the branch differ from the lock files.
 - **Release** runs for each version tag. It runs the CI workflow, signs the ISO and its checksum with cosign, and publishes them as a GitHub release.
 
 A release must be reproducible, so it needs the signing key of the repository. To give it to the workflows, store the key as the `APK_SIGNING_KEY` secret of the repository:

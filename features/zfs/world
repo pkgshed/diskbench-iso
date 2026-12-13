@@ -1,0 +1,3 @@
+# The commands of OpenZFS, zpool and zfs. profile.sh adds the kernel
+# module.
+zfs

@@ -16,6 +16,8 @@ testpaths = ["tests"]
 addopts = ["--strict-markers"]
 markers = [
     "boot: boots the ISO in QEMU, needs --iso",
+    "with_feature(name): needs an ISO with the feature",
+    "without_feature(name): needs an ISO without the feature",
 ]
 
 [tool.ruff]

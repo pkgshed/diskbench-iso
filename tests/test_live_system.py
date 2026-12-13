@@ -1,29 +1,18 @@
-"""Boots the ISO with each firmware from each medium, and checks the live
-system as a user meets it: the console shows the SSH login, root logs in
-over SSH with it, the tools run, and a short benchmark leaves a run
-archive that scp copies back.
-
-Each boot setup boots once, for all tests of this module.
+"""Checks the live system as a user meets it, with any features: the
+console shows the SSH login, root logs in over SSH with it, the tools
+run, and a short benchmark leaves a run archive that scp copies back.
 """
 
 import zipfile
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from diceware import joins_words
-from live_system import BootSetup, LiveSystem, booted_live_system
+from live_system import LiveSystem
 from repository import ROOT, apkbuild_variables, shell_variables
 
 pytestmark = pytest.mark.boot
-
-BOOT_SETUPS = [
-    BootSetup(firmware="bios", medium="cdrom"),
-    BootSetup(firmware="bios", medium="usb"),
-    BootSetup(firmware="uefi", medium="cdrom"),
-    BootSetup(firmware="uefi", medium="usb"),
-]
 
 WORDLIST = "/usr/share/eff-wordlist/eff_large_wordlist.txt"
 
@@ -42,15 +31,6 @@ diskbench run --target /mnt/target/bench --name "boot test" \
     --only prepare/fill,random/randread-4k-qd32,durability/write-4k-fdatasync \
     --size 64MiB --ramp-time 1s --runtime standard=3s
 """
-
-
-@pytest.fixture(scope="module", params=BOOT_SETUPS, ids=str)
-def live_system(
-    request: pytest.FixtureRequest, iso: Path, tmp_path_factory: pytest.TempPathFactory
-) -> Iterator[LiveSystem]:
-    setup: BootSetup = request.param
-    with booted_live_system(iso, setup, tmp_path_factory.mktemp(str(setup))) as system:
-        yield system
 
 
 def test_root_logs_in_over_ssh_with_the_password_on_the_console(live_system: LiveSystem) -> None:
@@ -72,6 +52,13 @@ def test_password_is_a_diceware_passphrase(live_system: LiveSystem) -> None:
 def test_only_root_can_read_the_password(live_system: LiveSystem) -> None:
     modes = live_system.run("stat -c '%a %U %n' /etc/issue /run/live-password")
     assert modes.splitlines() == ["600 root /etc/issue", "600 root /run/live-password"]
+
+
+def test_live_system_names_the_features_of_the_iso(
+    live_system: LiveSystem, features: frozenset[str]
+) -> None:
+    named = live_system.run("cat /etc/diskbench-live-features").split()
+    assert sorted(named) == sorted(features)
 
 
 def test_diskbench_reports_the_packaged_version(live_system: LiveSystem) -> None:

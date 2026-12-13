@@ -1,0 +1,16 @@
+# The Alpine packages that the zfs feature adds to the base ISO,
+# pinned by SHA-256. "just lock" writes this file from the files of
+# the feature. Do not edit it by hand.
+#
+# alpine BRANCH
+# package ARCH REPOSITORY NAME VERSION SHA256
+alpine v3.25
+package x86_64 main krb5-conf 1.0-r2 26fb32bfc93e7bb335a8048b1b42fadd16eccff985434140c2fc505111ff2975
+package x86_64 main krb5-libs 1.22.3-r0 87e6334b0f63da4508d7b0ddf77afbbef02854a5f761ec6146420cc045942ff3
+package x86_64 main libtirpc 1.3.5-r1 bd7a6892328b20a8825c86620c632ac2582500332986ee31b95b18be346017c9
+package x86_64 main libtirpc-conf 1.3.5-r1 3bc4731a22b0d9c33ca6d0264700d6dfcb63a3796379813062362474faa1279f
+package x86_64 main libverto 0.3.2-r2 72c6e50bc1885648ae2b3a750454765e7d8e2716d315b10098b8d6beba402e39
+package x86_64 main zfs 2.4.5-r0 c67fdd1b65f32e372d27ac62bac0b57c016a233a341dc11795caba36814a9991
+package x86_64 main zfs-libs 2.4.5-r0 32a76a3d37009ccb8d906bc9234b0e46a597d1307413f14231b51f58d9b121ac
+package x86_64 main zfs-lts 7.3.8-r0 de4a727a5e7a660153db358ef39a6753f3a7acd6381fbe42513ab4f02179dcdb
+package x86_64 main zfs-openrc 2.4.5-r0 00eefbc1a2ad5e9a6056b896ed1c55f5882ade9634e5bba0e94b1c00f31bcf24

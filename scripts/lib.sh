@@ -16,6 +16,7 @@ world_file="$src/world"
 packages_dir="$src/packages"
 mkimage_dir="$src/mkimage"
 overlay_dir="$src/overlay"
+features_dir="$src/features"
 
 apk_cache="$cache/apk/$ARCH"
 aports_cache="$cache/aports/$APORTS_COMMIT"
@@ -34,6 +35,13 @@ local_repository=/work/repository
 work_key="/work/keys/$SIGNING_KEY_NAME"
 iso_dir=/work/iso
 iso="diskbench-live-${ISO_VERSION:-}-$ARCH.iso"
+
+# The files of the build, as select_features sets them: those of the base
+# ISO, followed by those of each selected feature.
+features=""
+lock_files="$lock_file"
+world_files="$world_file"
+overlay_dirs="$overlay_dir"
 
 msg() {
 	printf '%s: %s\n' "${0##*/}" "$*" >&2
@@ -62,6 +70,51 @@ aports_url() {
 	echo "https://gitlab.alpinelinux.org/alpine/aports/-/raw/$APORTS_COMMIT/$1"
 }
 
+# Prints the names of the features that the features directory defines.
+available_features() {
+	for dir in "$features_dir"/*/; do
+		if [ -d "$dir" ]; then
+			dir=${dir%/}
+			echo "${dir##*/}"
+		fi
+	done
+}
+
+# Selects the features in the arguments for the build. A feature adds its
+# lock file, and its world file and overlay directory when it has them,
+# after those of the base ISO. The names also become paths, so they are
+# checked first.
+select_features() {
+	features="$*"
+	lock_files="$lock_file"
+	world_files="$world_file"
+	overlay_dirs="$overlay_dir"
+	for feature in $features; do
+		case "$feature" in
+		*[!a-z0-9-]*)
+			die "select feature $feature: invalid name, see just list-features"
+			;;
+		esac
+		dir="$features_dir/$feature"
+		[ -d "$dir" ] ||
+			die "select feature $feature: no such feature, see just list-features"
+		lock_files="$lock_files $dir/alpine.lock"
+		if [ -f "$dir/world" ]; then
+			world_files="$world_files $dir/world"
+		fi
+		if [ -d "$dir/overlay" ]; then
+			overlay_dirs="$overlay_dirs $dir/overlay"
+		fi
+	done
+}
+
+# Writes the world of the selected features to FILE: the world files, one
+# after the other.
+compose_world() {
+	# shellcheck disable=SC2086 # world_files is a list of paths.
+	cat $world_files >"$1"
+}
+
 # The container runs natively, so it builds for its own architecture.
 check_container_arch() {
 	container_arch=$(apk --print-arch)
@@ -69,24 +122,30 @@ check_container_arch() {
 		die "build $ARCH: the build container runs on $container_arch"
 }
 
-# Prints the fields of the lock records of KIND, without the kind.
+# Prints the fields of the records of KIND in alpine.lock, without the
+# kind.
 lock_records() {
 	[ -f "$lock_file" ] || die "read $lock_file: no such file, run just lock"
 	awk -v kind="$1" '$1 == kind { sub(/^[^ ]+ /, ""); print }' "$lock_file"
 }
 
-# Prints REPOSITORY NAME VERSION SHA256 of each locked package of $ARCH.
+# Prints REPOSITORY NAME VERSION SHA256 of each package of $ARCH that the
+# lock files of the selected features pin.
 locked_packages() {
-	lock_records package |
-		awk -v arch="$ARCH" '$1 == arch { print $2, $3, $4, $5 }'
+	# shellcheck disable=SC2086 # lock_files is a list of paths.
+	awk -v arch="$ARCH" '$1 == "package" && $2 == arch { print $3, $4, $5, $6 }' $lock_files
 }
 
-# The lock pins the packages of one release branch and the aports scripts
-# of one commit. When build.conf names others, the lock is out of date.
+# The lock files pin the packages of one release branch, and alpine.lock
+# pins the aports scripts of one commit. When build.conf names others, the
+# lock files are out of date.
 check_lock_matches_config() {
-	locked_branch=$(lock_records alpine)
-	[ "$locked_branch" = "$ALPINE_BRANCH" ] ||
-		die "lock pins Alpine $locked_branch, build.conf names $ALPINE_BRANCH: run just lock"
+	for file in $lock_files; do
+		[ -f "$file" ] || die "read $file: no such file, run just lock"
+		locked_branch=$(awk '$1 == "alpine" { print $2 }' "$file")
+		[ "$locked_branch" = "$ALPINE_BRANCH" ] ||
+			die "$file pins Alpine $locked_branch, build.conf names $ALPINE_BRANCH: run just lock"
+	done
 
 	other_commits=$(lock_records aports | awk -v commit="$APORTS_COMMIT" '$1 != commit')
 	[ -z "$other_commits" ] ||
@@ -104,7 +163,7 @@ setup_alpine_repository() {
 	locked_packages | while read -r _repository name version sha256; do
 		package="$apk_cache/$name-$version.apk"
 		has_sha256 "$package" "$sha256" ||
-			die "verify $package: missing or other than in alpine.lock, run just fetch"
+			die "verify $package: missing or other than in the lock, run just fetch"
 		ln -s "$package" "$alpine_repository/$ARCH/"
 	done
 	apk index --quiet --rewrite-arch "$ARCH" \

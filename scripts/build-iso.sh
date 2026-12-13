@@ -1,7 +1,8 @@
 #!/bin/sh
-# Builds the local packages and the ISO, as an unprivileged user in the
-# build container that build.sh has set up. It works in /work only, and
-# leaves the ISO in the ISO directory there.
+# Builds the local packages and the ISO with the features in the
+# arguments, as an unprivileged user in the build container that build.sh
+# has set up. It works in /work only, and leaves the ISO in the ISO
+# directory there.
 
 # shellcheck shell=busybox
 set -eu -o pipefail
@@ -42,10 +43,16 @@ prepare_mkimage() {
 }
 
 # mkimage.sh reads the apkovl script of the profile from the working
-# directory, so it runs in its own.
+# directory, so it runs in its own. The profile and the apkovl script
+# read the world, the overlays, and the features from the DISKBENCH
+# variables.
 run_mkimage() {
+	compose_world /work/world
 	cd /work/mkimage
-	DISKBENCH_WORLD="$world_file" DISKBENCH_OVERLAY="$overlay_dir" \
+	DISKBENCH_WORLD=/work/world \
+		DISKBENCH_OVERLAYS="$overlay_dirs" \
+		DISKBENCH_FEATURES="$features" \
+		DISKBENCH_FEATURES_DIR="$features_dir" \
 		sh ./mkimage.sh \
 		--tag "$ISO_VERSION" \
 		--arch "$ARCH" \
@@ -56,6 +63,7 @@ run_mkimage() {
 		--repository "$local_repository/packages"
 }
 
+select_features "$@"
 build_local_packages
 prepare_mkimage
 run_mkimage

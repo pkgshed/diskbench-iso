@@ -1,6 +1,9 @@
-# Builds the ISO from the pinned inputs, and boots it in QEMU with each
-# firmware from each medium. The release workflow calls it too, so a
-# release ships the ISO that these tests booted.
+# Builds the base ISO from the pinned inputs, and boots it in QEMU with
+# each firmware from each medium. The release workflow calls it too, so a
+# release ships the ISO that these tests booted. CI never selects an
+# optional feature: some, such as zfs, hold software whose licence makes
+# it debatable to distribute with Linux. The boot tests check that the
+# ISO holds none of it.
 name: CI
 
 on:

@@ -1,4 +1,4 @@
-# The downloaded inputs of the build, pinned by SHA-256. "just lock"
+# The downloaded inputs of the base ISO, pinned by SHA-256. "just lock"
 # writes this file from build.conf, the world file, and the mkimage
 # profile. Do not edit it by hand.
 #

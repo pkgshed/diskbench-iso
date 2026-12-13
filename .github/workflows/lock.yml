@@ -1,8 +1,9 @@
 # Alpine replaces packages of a release branch with fixed versions, and
 # removes the old versions from its mirrors. Then the build fails until
-# "just lock" pins the new versions. This workflow compares the lock with
-# the branch every week, and fails with the changed packages, so the lock
-# can be renewed before a build needs it.
+# "just lock" pins the new versions. This workflow compares the lock files
+# of the base ISO and of every feature with the branch every week, and
+# fails with the changed packages, so the locks can be renewed before a
+# build needs them.
 name: Lock
 
 on:
@@ -31,5 +32,5 @@ jobs:
         with:
           just-version: ${{ env.JUST_VERSION }}
 
-      - name: Compare the lock with the newest packages of the branch
+      - name: Compare the lock files with the newest packages of the branch
         run: just check-lock

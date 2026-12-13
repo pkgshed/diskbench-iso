@@ -78,7 +78,7 @@ To benchmark a disk through a new ext4 filesystem, follow these steps:
 
    Replace `DEVICE` with the device or the partition, such as `nvme0n1`.
 
-The live system also holds `mkfs.xfs`, `mkfs.btrfs`, `parted`, `sfdisk`, `mdadm`, `lvm`, and `cryptsetup`, to measure other filesystems and setups.
+The live system also holds `mkfs.xfs`, `mkfs.btrfs`, `parted`, `sfdisk`, `mdadm`, `lvm`, and `cryptsetup`, to measure other filesystems and setups. An ISO that you build with the `zfs` feature holds `zpool` and `zfs` as well; see [zfs](../features/zfs/README.md).
 
 ## Run a benchmark
 

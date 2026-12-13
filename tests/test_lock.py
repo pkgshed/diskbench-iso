@@ -1,5 +1,5 @@
-"""Checks without network access that alpine.lock pins what the
-declarations of the build name. After a change of build.conf, the world
+"""Checks without network access that the lock files pin what the
+declarations of the build name. After a change of build.conf, a world
 file, or an APKBUILD, these tests fail until "just lock" runs.
 
 They catch a stale lock in seconds, where the offline build would fail
@@ -12,8 +12,10 @@ from collections import Counter
 import pytest
 
 from repository import (
+    FEATURES_DIR,
     Lock,
     apkbuild_variables,
+    available_features,
     build_settings,
     local_packages,
     read_lock,
@@ -21,6 +23,7 @@ from repository import (
 )
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
+FEATURES = available_features()
 
 
 @pytest.fixture(scope="module")
@@ -31,6 +34,13 @@ def lock() -> Lock:
 @pytest.fixture(scope="module")
 def settings() -> dict[str, str]:
     return build_settings()
+
+
+def feature_lock(feature: str) -> Lock:
+    path = FEATURES_DIR / feature / "alpine.lock"
+    if not path.exists():
+        pytest.fail(f"read {path.relative_to(FEATURES_DIR.parent)}: no such file, run just lock")
+    return read_lock(path)
 
 
 def locked_names(lock: Lock) -> set[str]:
@@ -81,5 +91,31 @@ def test_lock_pins_each_package_once(lock: Lock) -> None:
 def test_lock_pins_every_file_by_sha256(lock: Lock) -> None:
     checksums = [file.sha256 for file in lock.aports_files]
     checksums += [package.sha256 for package in lock.packages]
+    checksums += [package.sha256 for name in FEATURES for package in feature_lock(name).packages]
     malformed = [checksum for checksum in checksums if not SHA256.fullmatch(checksum)]
     assert not malformed
+
+
+@pytest.mark.parametrize("feature", FEATURES)
+def test_feature_lock_pins_the_branch_and_architecture_of_build_conf(
+    feature: str, settings: dict[str, str]
+) -> None:
+    locked = feature_lock(feature)
+    assert locked.branch == settings["ALPINE_BRANCH"], "run just lock"
+    assert {package.arch for package in locked.packages} <= {settings["ARCH"]}, "run just lock"
+
+
+@pytest.mark.parametrize("feature", FEATURES)
+def test_lock_pins_every_package_of_a_feature(lock: Lock, feature: str) -> None:
+    world = set(world_packages(FEATURES_DIR / feature / "world")) - local_packages()
+    pinned = locked_names(lock) | locked_names(feature_lock(feature))
+    missing = sorted(world - pinned)
+    assert not missing, f"run just lock, which pins the packages {missing} of {feature}"
+
+
+# The base ISO, which CI builds, must hold nothing that only a feature
+# adds, and each feature lock pins only what its feature adds.
+@pytest.mark.parametrize("feature", FEATURES)
+def test_feature_lock_pins_only_what_the_feature_adds(lock: Lock, feature: str) -> None:
+    shared = sorted(locked_names(lock) & locked_names(feature_lock(feature)))
+    assert not shared, f"run just lock, the base and {feature} both pin {shared}"
